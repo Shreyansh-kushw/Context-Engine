@@ -1,6 +1,6 @@
 # Context Engine 🔍
 
-> A high-performance, full-stack RAG engine featuring Hybrid Search (Dense Vector + Sparse Keyword TSVECTOR), Reciprocal Rank Fusion (RRF), Cross-Encoder Reranking, and Multi-Document Grounded Question Answering.
+> A document Q&A prototype with hybrid retrieval, reciprocal rank fusion, cross-encoder reranking, and a Next.js chat interface.
 
 [![LIVE DEMO](https://img.shields.io/badge/LIVE_DEMO-Visit_Now-blue?style=for-the-badge)](https://context-engine-alpha.vercel.app/)
 [![GitHub Repository](https://img.shields.io/badge/GitHub-Repository-black?style=for-the-badge&logo=github)](https://github.com/Shreyansh-kushw/Context-Engine)
@@ -14,23 +14,23 @@
 ![Groq](https://img.shields.io/badge/LLM-Groq_(Llama--3.3)-F55036?style=flat-square)
 ![License](https://img.shields.io/badge/License-MIT-yellow?style=flat-square)
 
-**Context Engine** is an enterprise-grade, full-stack Retrieval-Augmented Generation (RAG) platform. It solves LLM hallucinations and information gaps by combining **Dense Semantic Vector Search** (`BAAI/bge-base-en-v1.5` via pgvector) and **Sparse Full-Text Keyword Search** (PostgreSQL `TSVECTOR` + GIN Index), merging candidate results through **Reciprocal Rank Fusion (RRF)**, and reranking passages with a **Cross-Encoder model** (`ms-marco-MiniLM-L6-v2`) before generating grounded answers with source citations using Groq.
+**Context Engine** is a full-stack Retrieval-Augmented Generation (RAG) prototype. It combines dense vector search (`BAAI/bge-base-en-v1.5` via pgvector) with PostgreSQL full-text search, merges candidates with Reciprocal Rank Fusion (RRF), and reranks passages with `cross-encoder/ms-marco-MiniLM-L6-v2` before sending context to Groq. Answers can be incorrect or unsupported despite the retrieved context; this project does not claim to prevent hallucinations. The returned filenames identify retrieved chunks, not validated, claim-level citations.
 
 ---
 
 ## 🚀 Key Features
 
 - **Hybrid Search (Dense + Sparse):** Combines semantic vector similarity search (`pgvector` cosine distance) with PostgreSQL full-text keyword search (`TSVECTOR` with GIN indexing and `ts_rank_cd`).
-- **Reciprocal Rank Fusion (RRF):** Fuses ranking positions from both retrieval strategies ($RRF = \sum \frac{1}{k + r}$) to balance exact keyword hits and semantic concepts.
-- **Cross-Encoder Neural Reranking:** Employs `cross-encoder/ms-marco-MiniLM-L6-v2` to score query-passage pairs directly, passing only the highest-relevance context to the LLM.
+- **Reciprocal Rank Fusion (RRF):** Combines ranking positions from vector and keyword retrieval before reranking.
+- **Cross-Encoder Reranking:** Scores query-passage pairs with `cross-encoder/ms-marco-MiniLM-L6-v2` and sends the selected passages to the LLM. Retrieval quality has not been measured against a labelled evaluation set.
 - **Multi-Document Ingestion & Background Processing:** Asynchronous background file processing with real-time job status tracking (`/status/{job_id}`).
 - **OCR & Multi-Format Document Parsing:** Ingests PDFs (with automatic 10-page batching), plain text, and images (JPG, PNG, GIF, BMP, WEBP, TIFF) using Docling and EasyOCR.
 - **Hybrid Semantic Chunking:** Tokenizer-aware document splitting that preserves document headings, paragraphs, and contextual hierarchy.
-- **Source Citation & Attribution:** AI responses attribute facts back to the original documents, rendered as interactive citation badges in the chat UI.
-- **Multi-Tenant Session & Security:**
+- **Retrieved Sources:** Responses include filenames for retrieved chunks. These filenames do not establish which claims are supported by each source.
+- **Per-Job Session Isolation:**
   - **Owner Token Auth:** Auto-generated client tokens (`X-OWNER-TOKEN`) persisted in cookies to isolate user document sessions.
-  - **API Key Guard:** `X-API-KEY` header authentication with rate limiting (`SlowAPI`) and payload size protection (25MB max).
-- **Full-Stack Docker Compose:** One-command setup for PostgreSQL (with pgvector), FastAPI backend (with pre-cached models), and Next.js frontend.
+  - **API Key Guard:** `X-API-KEY` header authentication with rate limiting (`SlowAPI`), a 25 MiB per-file limit, and a 100 MiB request limit.
+- **Docker Compose:** Runs PostgreSQL with pgvector, the FastAPI backend, and the Next.js frontend. Setup requires environment files and a database migration step.
 
 ---
 
@@ -39,14 +39,14 @@
 ### Backend
 | Technology | Description | Version |
 |---|---|---|
-| **FastAPI** | High-performance async Python web framework | `>=0.136.3` |
+| **FastAPI** | Async Python web framework | `>=0.136.3` |
 | **PostgreSQL & asyncpg** | Async relational database with native vector & text search | `16` / `>=0.31.0` |
 | **pgvector** | Vector similarity search extension for PostgreSQL | `>=0.4.2` |
 | **SQLAlchemy 2.0 (Async)** | Async ORM with typed declarative models and computed columns | `>=2.0.50` |
 | **SentenceTransformers** | Local 768-dim embeddings (`BAAI/bge-base-en-v1.5`) | `>=5.5.1` |
 | **CrossEncoder** | Neural passage reranking (`cross-encoder/ms-marco-MiniLM-L6-v2`) | `>=5.5.1` |
 | **Docling & EasyOCR** | Multi-format document parser, structure chunker, and OCR | `>=2.100.0` / `>=1.7.2` |
-| **LangChain & Groq** | LLM orchestration and ultra-low latency generation | `>=1.3.9` / `>=1.1.3` |
+| **LangChain & Groq** | LLM orchestration and hosted generation | `>=1.3.9` / `>=1.1.3` |
 | **SlowAPI** | Redis/in-memory rate limiting middleware | `>=0.1.10` |
 | **Alembic** | Database migrations management | `>=1.18.4` |
 
@@ -57,7 +57,7 @@
 | **React** | UI Library | `^19.0.0` |
 | **Tailwind CSS** | Styling & UI tokens | `^4.3.3` |
 | **Lucide React** | Icons | `^1.16.0` |
-| **React Markdown & Remark GFM** | AI response markdown rendering & citations | `^10.1.0` & `^4.0.1` |
+| **React Markdown & Remark GFM** | AI response markdown rendering | `^10.1.0` & `^4.0.1` |
 
 ---
 
@@ -101,7 +101,7 @@ graph TD
     FTSIndex -->|"Ranked List 2"| RRF
     RRF -->|"Fused Candidates"| Reranker["Cross-Encoder Reranker"]
     Reranker -->|"Top-5 Re-ranked Chunks"| LLM
-    LLM -->|"5. Answer + Source Filenames"| UI
+    LLM -->|"5. Answer + Retrieved Filenames"| UI
 ```
 
 ---
@@ -137,14 +137,16 @@ sequenceDiagram
     API-->>User: { answer, sources: [{ filename }] }
 ```
 
+When retrieval returns no chunks, the API returns a deterministic no-evidence answer without calling Groq. Exhausted provider retries return a stable `502 PROVIDER_ERROR`; database errors on the Q&A path use a generic message rather than the database exception text.
+
 ---
 
 ## 🚦 Quick Start
 
 ### Prerequisites
 - [Docker & Docker Compose](https://docs.docker.com/get-docker/) **(Recommended)**
-- *Or for local development:* Python >= 3.12, Node.js >= 20, PostgreSQL with `pgvector`, and `uv`.
-- A Groq API key from [console.groq.com](https://console.groq.com/keys).
+- *Or for local development:* Python >= 3.12, Node.js >= 20, PostgreSQL 16 with `pgvector`, `uv`, and the system `libmagic` library required by `python-magic`.
+- A Groq API key from [console.groq.com](https://console.groq.com/keys), plus a configured `GROQ_MODEL`. The frontend proxy separately needs `BACKEND_API_KEY` set to the same value as the backend's `API_KEY`.
 
 ---
 
@@ -166,11 +168,11 @@ sequenceDiagram
    API_KEY=your_secure_api_key_here
    ```
 
-   Create `frontend/.env.local`:
+    Create `frontend/.env.local` (the Compose service uses the backend service name):
    ```env
    BACKEND_API_URL=http://backend:8000
-   BACKEND_API_KEY=your_secure_api_key_here
    ```
+    Set `API_KEY` in the root `.env`; Compose passes it to the frontend as `BACKEND_API_KEY`. The example PostgreSQL username/password are development credentials; replace them before exposing the database outside a local machine.
 
 3. **Launch the stack:**
    ```bash
@@ -202,7 +204,7 @@ CREATE EXTENSION IF NOT EXISTS vector;
 uv sync
 
 # Run database migrations
-alembic upgrade head
+uv run alembic upgrade head
 
 # Start FastAPI development server
 uv run uvicorn main:app --reload --port 8000
@@ -213,13 +215,27 @@ uv run uvicorn main:app --reload --port 8000
 ```bash
 cd frontend
 
-# Install npm dependencies
-npm install
+# Install the locked npm dependencies
+npm ci
 
 # Start Next.js development server
 npm run dev
 ```
 *Frontend available at [http://localhost:3000](http://localhost:3000).*
+
+For local development, create a root `.env` containing `DATABASE_URL`, `DATABASE_URL_ALEMBIC`, `GROQ_API_KEY`, `GROQ_MODEL`, and `API_KEY`. Use `localhost` as the database hostname in the local database URLs. Create `frontend/.env.local` with `BACKEND_API_URL=http://localhost:8000` and `BACKEND_API_KEY` set to the same value as `API_KEY`. The local PostgreSQL database must have the `vector` extension enabled before running migrations.
+
+### Limits and Failure Behavior
+
+- Up to 10 files per upload; each file is limited to 25 MiB and the total request to 100 MiB.
+- PDFs are limited to 100 pages. Images are limited to 10,000 pixels in either dimension.
+- The configured extracted-text limit is 10 MiB. Enforcement is not a uniform aggregate cap across all parser paths; PDF batching checks each 10-page batch.
+- Upload validation and background-task scheduling currently happen file by file. If a later file in a batch is invalid, an earlier file may already be staged or scheduled; batch preflight is not atomic.
+- Once ingestion starts, a file-processing failure marks the job failed and Q&A is unavailable for that job, even if other files produced chunks. The job does not expose a partial-success state, and failed jobs are not queryable.
+- Ingestion uses in-process background tasks. Work is not durable across backend restarts.
+- A Q&A result lists filenames for retrieved chunks, not validated citations for individual answer claims. Empty retrieval returns a fixed no-evidence answer without calling Groq. Provider retry exhaustion returns `502 PROVIDER_ERROR` with a generic message.
+
+No fixed retrieval evaluation or latency benchmark is included, so this README makes no retrieval-quality or performance claims.
 
 ---
 
@@ -278,7 +294,7 @@ curl -X POST 'http://localhost:8000/qna' \
 **Response (200 OK):**
 ```json
 {
-  "answer": "According to the uploaded report, Q3 revenue increased by 24%...",
+  "answer": "[Answer based on the retrieved document context]",
   "sources": [
     {
       "filename": "report.pdf"
@@ -349,18 +365,12 @@ Context-Engine/
 
 ---
 
-## 🎓 Engineering Decisions & What I Learned
+## 🧪 Implementation Notes
 
-Building Context Engine provided valuable insights into designing high-throughput, low-latency RAG architectures:
-
-- **Hybrid Retrieval (Dense Semantic + Sparse Keyword):** Pure vector search often struggles with exact keyword lookups, acronyms, product IDs, or proper nouns. Combining `pgvector` cosine similarity with PostgreSQL's native Full-Text Search (`TSVECTOR` + GIN indexing with `ts_rank_cd`) ensures strong recall across both conceptual queries and exact term matches.
-- **Reciprocal Rank Fusion (RRF):** Blending scores from different search mechanisms (e.g., cosine distance vs. BM25 / `ts_rank_cd`) is challenging because their raw score distributions are not directly comparable. RRF normalizes this by scoring candidates purely based on their ordinal rank positions ($RRF = \sum \frac{1}{k + r}$), yielding a robust, scale-invariant combined ranking.
-- **Two-Stage Retrieval with Cross-Encoder Neural Reranking:** While bi-encoder embeddings (`BGE-base`) are fast for initial candidate retrieval, they compute query and document representations independently. Passing candidate chunks to a secondary Cross-Encoder model (`ms-marco-MiniLM-L6-v2`) evaluates cross-attention between query and passage tokens simultaneously, significantly improving precision and context quality for the LLM.
-- **Embedded Vector Search with pgvector:** Storing 768-dimensional embeddings directly in PostgreSQL using `pgvector` eliminates the operational overhead of running a separate vector database while maintaining sub-millisecond retrieval speeds.
-- **Exact vs. Approximate Search (Why No HNSW):** Approximate Nearest Neighbor (ANN) indexes like HNSW are ideal for global table scans, but unnecessary for tenant-scoped document retrieval. Because queries are already filtered by `job_id`, the search space is narrowed down to a small candidate set (tens to hundreds of chunks). Exact cosine distance calculation over this filtered subset executes in sub-milliseconds, provides 100% recall with zero approximation loss, and avoids the memory and write latency of building graph indexes during file ingestion.
-- **Asynchronous Ingestion Workflows:** Decoupling heavy file ingestion (OCR, chunking, and embedding generation) into background tasks with a status polling endpoint ensures the API remains fast, non-blocking, and resilient.
-- **Structure-Aware Chunking:** Retrieval quality is heavily determined by chunking strategy. Utilizing Docling with tokenizer-aware boundaries preserves semantic context and markdown hierarchy significantly better than naive fixed-character splits.
-- **Async LLM Orchestration:** Leveraging `.ainvoke()` in LangChain and async SQLAlchemy sessions prevents event loop blocking, enabling high-concurrency request handling under load.
+- Vector retrieval selects up to 20 job-scoped chunks below a cosine-distance threshold of `0.5`; keyword retrieval selects up to 20 English full-text matches. RRF combines the lists and the cross-encoder returns up to five chunks for generation.
+- Embeddings and reranking run with local SentenceTransformers models. Docker builds download/cache these model artifacts; a local first run may also need model-cache access or network access.
+- Ingestion is handled by FastAPI background tasks in the backend process. It is a demo-oriented design without durable queueing or restart recovery.
+- The repository does not yet include a labelled evaluation corpus or measured Recall@5, MRR, answer correctness, or stage latency. Hybrid retrieval and reranking are implemented, but their benefit has not been established by a reproducible experiment.
 
 ---
 
