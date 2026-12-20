@@ -17,7 +17,6 @@ class Settings(BaseSettings):
     max_image_width: int = 10000
     max_image_height: int = 10000
     max_extracted_text_bytes: int = 10 * 1024 * 1024
-    max_parser_seconds: float = 300
 
 
 settings = Settings()

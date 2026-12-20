@@ -2,6 +2,7 @@ import secrets
 from typing import Annotated
 
 from fastapi import Depends
+from fastapi.security import APIKeyHeader
 
 from app.models import Jobs
 from app.utils.config import settings

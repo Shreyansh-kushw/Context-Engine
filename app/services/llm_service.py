@@ -6,6 +6,7 @@ from app.models import Chunks
 from app.utils.config import settings
 
 llm = ChatGroq(model=settings.groq_model, api_key=settings.groq_api_key)
+NO_EVIDENCE_ANSWER = "No relevant evidence was found in the uploaded documents."
 
 prompt = ChatPromptTemplate.from_messages(
     [
@@ -29,23 +30,27 @@ async def generate_response(
 ):
     """Generates answer for the asked question based on the provided chunks as context using LLM API."""
 
-    chain = prompt | llm
+    if chunks:
 
-    context_block = "\n\n".join(
-        f"[Source: {c.source_filename}]\n{c.chunk_text}\n"
-        for c in chunks
-    )
+        chain = prompt | llm
 
-    response = await chain.ainvoke(
-        {
-            "context": context_block,
-            "question": question,
+        context_block = "\n\n".join(
+            f"[Source: {c.source_filename}]\n{c.chunk_text}\n"
+            for c in chunks
+        )
+
+        response = await chain.ainvoke(
+            {
+                "context": context_block,
+                "question": question,
+            }
+        )
+
+        return {
+            "answer": response.content,
+            "sources": [
+                {"filename": c.source_filename} for c in chunks
+            ],
         }
-    )
 
-    return {
-        "answer": response.content,
-        "sources": [
-            {"filename": c.source_filename} for c in chunks
-        ],
-    }
+    return {"answer": NO_EVIDENCE_ANSWER, "sources": []}

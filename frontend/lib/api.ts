@@ -50,6 +50,19 @@ export function getAuthHeaders(
   return customHeaders
 }
 
+function getApiErrorMessage(data: unknown, fallback: string): string {
+  if (typeof data === 'string') return data
+  if (!data || typeof data !== 'object') return fallback
+
+  const payload = data as { detail?: unknown; message?: unknown }
+  if (typeof payload.detail === 'string') return payload.detail
+  if (payload.detail && typeof payload.detail === 'object') {
+    const detail = payload.detail as { message?: unknown }
+    if (typeof detail.message === 'string') return detail.message
+  }
+  return typeof payload.message === 'string' ? payload.message : fallback
+}
+
 export async function uploadFiles(files: File[]): Promise<UploadResponse> {
   const formData = new FormData()
   files.forEach((file) => formData.append('files', file))
@@ -65,9 +78,7 @@ export async function uploadFiles(files: File[]): Promise<UploadResponse> {
   if (!res.ok) {
     let errorMsg = `Upload failed (${res.status})`
     try {
-      const errData = await res.json()
-      if (errData.detail) errorMsg = errData.detail
-      else if (errData.message) errorMsg = errData.message
+      errorMsg = getApiErrorMessage(await res.json(), errorMsg)
     } catch {
       // Ignore JSON parse error
     }
@@ -113,17 +124,7 @@ export async function checkJobStatus(jobId: string): Promise<JobStatusResponse> 
       errorMsg = 'Unauthorized: Access to this job was denied.'
     }
     try {
-      const errData = await res.json()
-      if (typeof errData === 'string') {
-        errorMsg = errData
-      } else if (errData.detail) {
-        errorMsg =
-          typeof errData.detail === 'string'
-            ? errData.detail
-            : JSON.stringify(errData.detail)
-      } else if (errData.message) {
-        errorMsg = errData.message
-      }
+      errorMsg = getApiErrorMessage(await res.json(), errorMsg)
     } catch {
       // Ignore JSON parse error
     }
@@ -219,9 +220,7 @@ export async function askQuestion(
       errorMsg = 'Unauthorized: You do not own this document session.'
     }
     try {
-      const errData = await res.json()
-      if (errData.detail) errorMsg = errData.detail
-      else if (errData.message) errorMsg = errData.message
+      errorMsg = getApiErrorMessage(await res.json(), errorMsg)
     } catch {
       // Ignore JSON parse error
     }

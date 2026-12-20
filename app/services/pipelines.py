@@ -2,6 +2,7 @@ from pathlib import Path
 from PIL import Image
 
 import fitz
+import groq
 import magic
 import multiprocessing
 from docling.backend.pypdfium2_backend import PyPdfiumDocumentBackend
@@ -13,12 +14,14 @@ from docling.datamodel.pipeline_options import (
 from docling.document_converter import DocumentConverter, PdfFormatOption
 from fastapi import HTTPException, status
 from sqlalchemy import select, func
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
+from tenacity import RetryError
 
 from app.models import Chunks
 from app.services import embedder
 from app.services.chunker import chunker, generate_chunks
-from app.services.llm_service import generate_response
+from app.services.llm_service import NO_EVIDENCE_ANSWER, generate_response
 from app.utils.retrieval_utils import reciprocal_rank_fusion
 from app.utils.config import settings
 from app.services.reranker_service import rerank
@@ -36,6 +39,7 @@ from app.utils.errors import (
     JobNotFoundByIdError,
     CorruptedImageError,
     ImageTooLargeError,
+    ProviderError,
 )
 
 max_pdf_pages = settings.max_pdf_pages
@@ -106,6 +110,8 @@ def pdf_pipeline(
             print(f"Processing pages: {start}-{end}")
 
             result = converter.convert(filepath, page_range=(start, end))
+            if (size := len(result.document.export_to_markdown().encode("utf-8"))) > settings.max_extracted_text_bytes:
+                raise FileContentTooLargeError(filename, size)
             chunks = generate_chunks(dl_doc=result.document)
             final_chunks.extend(chunks)
 
@@ -148,6 +154,9 @@ def image_and_text_pipeline(filepath: Path):
         if filepath.suffix.lower() in image_extensions:
             raise CorruptedImageError(filepath.name)
         raise
+
+    if (size := len(result.document.export_to_markdown().encode("utf-8"))) > settings.max_extracted_text_bytes:
+        raise FileContentTooLargeError(filename, size)
 
     return generate_chunks(dl_doc=result.document)
 
@@ -205,7 +214,7 @@ async def ingestion_pipeline(
 
             except Exception as commit_error:
                 await db.rollback()
-                raise DatabaseError(str(commit_error))
+                raise DatabaseError()
 
     except Exception as e:
         async with AsyncSessionLocal() as db:
@@ -224,11 +233,11 @@ async def ingestion_pipeline(
                 await db.commit()
             except Exception as commit_error:
                 await db.rollback()
-                raise DatabaseError(str(commit_error))
+                raise DatabaseError()
 
         if isinstance(e, HTTPException):
             raise e
-        raise DatabaseError(str(e))
+        raise DatabaseError()
 
     else:
         async with AsyncSessionLocal() as db:
@@ -245,10 +254,10 @@ async def ingestion_pipeline(
             try:
                 await db.commit()
 
-            except Exception as commit_error:
+            except Exception as e:
                 await db.rollback()
 
-                raise DatabaseError(str(commit_error))
+                raise DatabaseError()
 
     finally:
         # Clean up local file from upload_files directory
@@ -265,46 +274,48 @@ async def retrieval_pipeline(query: str, job_id: str, db: AsyncSession):
     # generating embeddings for the query
     query_embedding = embedder.generate_embeddings(query)
 
-    stmt = select(Jobs).where(Jobs.job_id == job_id).exists()
-    job_exists = await db.scalar(select(stmt))
-    
-    if not job_exists:
-        raise JobNotFoundByIdError()
+    try:
+        stmt = select(Jobs).where(Jobs.job_id == job_id).exists()
+        job_exists = await db.scalar(select(stmt))
 
-    # getting all the database fields with the given filename.
-    vector_search = await db.execute(
-        select(Chunks)
-        .where(Chunks.job_id == job_id)
-        .where(Chunks.embedding.cosine_distance(query_embedding) < 0.5)
-        .order_by(Chunks.embedding.cosine_distance(query_embedding))
-        .limit(20)
-    )
+        if not job_exists:
+            raise JobNotFoundByIdError()
 
-    vector_search_results = vector_search.scalars().all()
-
-    keyword_search = await db.execute(
-        select(Chunks)
-        .where(Chunks.job_id == job_id)
-        .where(Chunks.chunk_tsv.op("@@")(
-            func.websearch_to_tsquery("english", query)
-        ))
-        .order_by(
-            func.ts_rank_cd(
-                Chunks.chunk_tsv,
-                func.websearch_to_tsquery("english", query)
-            ).desc()
+        vector_search = await db.execute(
+            select(Chunks)
+            .where(Chunks.job_id == job_id)
+            .where(Chunks.embedding.cosine_distance(query_embedding) < 0.5)
+            .order_by(Chunks.embedding.cosine_distance(query_embedding))
+            .limit(20)
         )
-        .limit(20)
-    )
+        vector_search_results = vector_search.scalars().all()
 
-    keyword_search_results = keyword_search.scalars().all()
+        keyword_search = await db.execute(
+            select(Chunks)
+            .where(Chunks.job_id == job_id)
+            .where(Chunks.chunk_tsv.op("@@")(
+                func.websearch_to_tsquery("english", query)
+            ))
+            .order_by(
+                func.ts_rank_cd(
+                    Chunks.chunk_tsv,
+                    func.websearch_to_tsquery("english", query)
+                ).desc()
+            )
+            .limit(20)
+        )
+        keyword_search_results = keyword_search.scalars().all()
+        fused_chunks = reciprocal_rank_fusion(
+            [vector_search_results, keyword_search_results]
+        )
+        top_chunks = rerank(query, fused_chunks) if fused_chunks else []
+    except SQLAlchemyError as exc:
+        raise DatabaseError() from exc
 
-    fused_chunks = reciprocal_rank_fusion([vector_search_results, keyword_search_results])
+    if not top_chunks:
+        return {"answer": NO_EVIDENCE_ANSWER, "sources": []}
 
-    if fused_chunks:
-        top_chunks = rerank(query, fused_chunks)
-
-    else:
-        top_chunks = []
-    response = await generate_response(chunks=top_chunks, question=query)
-    return response
+    try:
+        return await generate_response(chunks=top_chunks, question=query)
+    except (groq.APIError, RetryError) as exc:
+        raise ProviderError() from exc

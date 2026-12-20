@@ -47,16 +47,18 @@ export default function ChatPage() {
   }, [messages, loading])
 
   const send = useCallback(
-    async (query: string) => {
+    async (query: string, isRetry = false) => {
       if (loading) return
       lastQueryRef.current = query
 
-      const userMsg: ChatMessage = {
-        id: `u-${Date.now()}`,
-        role: 'user',
-        content: query,
+      if (!isRetry) {
+        const userMsg: ChatMessage = {
+          id: `u-${Date.now()}`,
+          role: 'user',
+          content: query,
+        }
+        setMessages((prev) => [...prev, userMsg])
       }
-      setMessages((prev) => [...prev, userMsg])
       setLoading(true)
 
       try {
@@ -101,7 +103,7 @@ export default function ChatPage() {
       if (next[next.length - 1]?.error) next.pop()
       return next
     })
-    send(lastQueryRef.current)
+    send(lastQueryRef.current, true)
   }, [send])
 
   function newSession() {

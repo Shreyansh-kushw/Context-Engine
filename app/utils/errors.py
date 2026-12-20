@@ -125,10 +125,15 @@ class JobProcessingError(APIError):
 
 
 class DatabaseError(APIError):
-    def __init__(self, detail: str = "A database operation failed."):
-        super().__init__(status.HTTP_500_INTERNAL_SERVER_ERROR, "DATABASE_ERROR", detail)
+    def __init__(self):
+        super().__init__(status.HTTP_500_INTERNAL_SERVER_ERROR, "DATABASE_ERROR", "A database operation failed.")
 
 
 class InternalServerError(APIError):
     def __init__(self, detail: str = "An internal server error occurred."):
         super().__init__(status.HTTP_500_INTERNAL_SERVER_ERROR, "INTERNAL_SERVER_ERROR", detail)
+
+
+class ProviderError(APIError):
+    def __init__(self):
+        super().__init__(status.HTTP_502_BAD_GATEWAY, "PROVIDER_ERROR", "The language model provider is temporarily unavailable. Please try again later.")

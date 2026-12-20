@@ -19,6 +19,7 @@ from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from slowapi.util import get_remote_address
 from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
@@ -103,7 +104,7 @@ async def upload_file(
     except Exception as e:
         await db.rollback()
 
-        raise DatabaseError(str(e))
+        raise DatabaseError()
 
     total_request_bytes= 0
     for index, file in enumerate(files):
@@ -140,7 +141,7 @@ async def upload_file(
             except Exception as e:
                 await db.rollback()
 
-                raise DatabaseError(str(e))
+                raise DatabaseError()
 
             raise exc
 
@@ -163,7 +164,7 @@ async def upload_file(
             except Exception as e:
                 await db.rollback()
 
-                raise DatabaseError(str(e))
+                raise DatabaseError()
 
             raise InternalServerError(str(e))
 
@@ -183,32 +184,32 @@ async def ques_answer(
 ):
     """Endpoint to generate response for the asked query"""
 
-    job = await get_job_or_403(query_request.job_id, owner_token, db)
+    try:
+        job = await get_job_or_403(query_request.job_id, owner_token, db)
 
-    normalized_status = (job.status or "").strip().lower()
+        normalized_status = (job.status or "").strip().lower()
 
-    if normalized_status == "failed":
-        failures = job.failed_files or []
-        if isinstance(failures, dict):
-            failures = [failures]
+        if normalized_status == "failed":
+            failures = job.failed_files or []
+            if isinstance(failures, dict):
+                failures = [failures]
 
-        failure_detail = None
-        if failures:
-            failure_detail = "; ".join(
-                f"{item.get('filename', 'Unknown file')}: {item.get('error', 'Processing failed')}"
-                for item in failures
-                if isinstance(item, dict)
-            )
+            failure_detail = None
+            if failures:
+                failure_detail = "; ".join(
+                    f"{item.get('filename', 'Unknown file')}: {item.get('error', 'Processing failed')}"
+                    for item in failures
+                    if isinstance(item, dict)
+                )
 
-        raise JobFailedError(failure_detail or "This document job failed and cannot be queried.")
+            raise JobFailedError(failure_detail or "This document job failed and cannot be queried.")
 
-    if normalized_status != "success":
-        raise JobProcessingError()
+        if normalized_status != "success":
+            raise JobProcessingError()
 
-    job_id = job.job_id
-
-    response = await retrieval_pipeline(query_request.query, job_id, db)
-    return response
+        return await retrieval_pipeline(query_request.query, job.job_id, db)
+    except SQLAlchemyError as exc:
+        raise DatabaseError() from exc
 
 
 @app.get("/status/{job_id}", response_model=JobStatusResponse)
