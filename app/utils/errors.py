@@ -16,7 +16,7 @@ class EmptyUploadError(APIError):
 
 class TooManyFilesError(APIError):
     def __init__(self, maximum: int):
-        super().__init__(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, "TOO_MANY_FILES", f"Maximum {maximum} files are allowed per request.")
+        super().__init__(status.HTTP_413_CONTENT_TOO_LARGE, "TOO_MANY_FILES", f"Maximum {maximum} files are allowed per request.")
 
 
 class EmptyFileError(APIError):
@@ -26,17 +26,22 @@ class EmptyFileError(APIError):
 
 class FileTooLargeError(APIError):
     def __init__(self, filename: str, maximum_bytes: int):
-        super().__init__(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, "FILE_TOO_LARGE", f"File exceeds the {maximum_bytes} byte limit.", filename)
+        super().__init__(status.HTTP_413_CONTENT_TOO_LARGE, "FILE_TOO_LARGE", f"File exceeds the {maximum_bytes} byte limit.", filename)
+
+
+class FileContentTooLargeError(APIError):
+    def __init__(self, filename: str, maximum_bytes: int):
+        super().__init__(status.HTTP_413_CONTENT_TOO_LARGE, "FILE_CONTENT_TOO_LARGE", f"File content exceeds the {maximum_bytes} byte limit.", filename)
 
 
 class RequestTooLargeError(APIError):
     def __init__(self, maximum_bytes: int):
-        super().__init__(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, "REQUEST_TOO_LARGE", f"Request exceeds the {maximum_bytes} byte limit.")
+        super().__init__(status.HTTP_413_CONTENT_TOO_LARGE, "REQUEST_TOO_LARGE", f"Request exceeds the {maximum_bytes} byte limit.")
 
 
 class BatchTooLargeError(APIError):
     def __init__(self, maximum_bytes: int):
-        super().__init__(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, "BATCH_TOO_LARGE", f"Batch exceeds the {maximum_bytes} byte limit.")
+        super().__init__(status.HTTP_413_CONTENT_TOO_LARGE, "BATCH_TOO_LARGE", f"Batch exceeds the {maximum_bytes} byte limit.")
 
 
 class UnsupportedExtensionError(APIError):
@@ -56,37 +61,37 @@ class MimeMismatchError(APIError):
 
 class MalformedPdfError(APIError):
     def __init__(self, filename: str):
-        super().__init__(status.HTTP_422_UNPROCESSABLE_ENTITY, "MALFORMED_PDF", "The PDF is corrupted or invalid.", filename)
+        super().__init__(status.HTTP_422_UNPROCESSABLE_CONTENT, "MALFORMED_PDF", "The PDF is corrupted or invalid.", filename)
 
 
 class EmptyPdfError(APIError):
     def __init__(self, filename: str):
-        super().__init__(status.HTTP_422_UNPROCESSABLE_ENTITY, "EMPTY_PDF", "The PDF contains no pages.", filename)
+        super().__init__(status.HTTP_422_UNPROCESSABLE_CONTENT, "EMPTY_PDF", "The PDF contains no pages.", filename)
 
 
 class PasswordProtectedPdfError(APIError):
     def __init__(self, filename: str):
-        super().__init__(status.HTTP_422_UNPROCESSABLE_ENTITY, "PASSWORD_PROTECTED_PDF", "Password-protected PDFs are not supported.", filename)
+        super().__init__(status.HTTP_422_UNPROCESSABLE_CONTENT, "PASSWORD_PROTECTED_PDF", "Password-protected PDFs are not supported.", filename)
 
 
 class EncryptedPdfError(APIError):
     def __init__(self, filename: str):
-        super().__init__(status.HTTP_422_UNPROCESSABLE_ENTITY, "ENCRYPTED_PDF", "Encrypted PDFs are not supported.", filename)
+        super().__init__(status.HTTP_422_UNPROCESSABLE_CONTENT, "ENCRYPTED_PDF", "Encrypted PDFs are not supported.", filename)
 
 
 class TooManyPdfPagesError(APIError):
     def __init__(self, filename: str, page_count: int, maximum: int):
-        super().__init__(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, "TOO_MANY_PDF_PAGES", f"PDF has {page_count} pages; maximum is {maximum}.", filename)
+        super().__init__(status.HTTP_413_CONTENT_TOO_LARGE, "TOO_MANY_PDF_PAGES", f"PDF has {page_count} pages; maximum is {maximum}.", filename)
 
 
 class CorruptedImageError(APIError):
     def __init__(self, filename: str):
-        super().__init__(status.HTTP_422_UNPROCESSABLE_ENTITY, "CORRUPTED_IMAGE", "The image is corrupted or invalid.", filename)
+        super().__init__(status.HTTP_422_UNPROCESSABLE_CONTENT, "CORRUPTED_IMAGE", "The image is corrupted or invalid.", filename)
 
 
 class ImageTooLargeError(APIError):
     def __init__(self, filename: str, width: int, height: int, max_width: int, max_height: int):
-        super().__init__(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, "IMAGE_TOO_LARGE", f"Image dimensions {width}x{height} exceed maximum {max_width}x{max_height}.", filename)
+        super().__init__(status.HTTP_413_CONTENT_TOO_LARGE, "IMAGE_TOO_LARGE", f"Image dimensions {width}x{height} exceed maximum {max_width}x{max_height}.", filename)
 
 
 class UnsupportedFileTypeError(APIError):

@@ -8,6 +8,8 @@ from app.utils.errors import (
     MimeMismatchError,
     UnsupportedExtensionError,
     UnsupportedMimeError,
+    BatchTooLargeError,
+    TooManyFilesError,
 )
 
 ALLOWED_MIME = {
@@ -26,19 +28,38 @@ MAX_REQUEST_BYTES = settings.max_request_bytes
 MAX_FILE_BYTES = settings.max_file_bytes
 CHUNK_SIZE = 1024 * 1024  # 1 MB
 
+
+def validate_file_count(files: list) -> None:
+    if len(files) > settings.max_file_count:
+        raise TooManyFilesError(settings.max_file_count)
+
+
+def validate_batch_size(total_bytes: int) -> None:
+    if total_bytes > MAX_REQUEST_BYTES:
+        raise BatchTooLargeError(MAX_REQUEST_BYTES)
+
+
 async def validate_upload(file, filename: str, destination):
-    total_bytes= 0
+    total_bytes = 0
     destination = Path(destination).resolve()
-    with open(destination, "wb") as output:
-        while chunk := await file.read(CHUNK_SIZE):
-            total_bytes += len(chunk)
 
-            if total_bytes > MAX_FILE_BYTES:
-                if destination.exists():
-                    destination.unlink()
-                raise FileTooLargeError(filename, MAX_FILE_BYTES)
+    try:
+        with open(destination, "wb") as output:
+            while True:
+                chunk = await file.read(CHUNK_SIZE)
+                if not chunk:
+                    break
 
-            output.write(chunk)
+                total_bytes += len(chunk)
+
+                if total_bytes > MAX_FILE_BYTES:
+                    raise FileTooLargeError(filename, MAX_FILE_BYTES)
+
+                output.write(chunk)
+    except Exception:
+        if destination.exists():
+            destination.unlink()
+        raise
 
     if total_bytes == 0:
         if destination.exists():

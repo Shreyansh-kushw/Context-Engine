@@ -1,7 +1,9 @@
 from pathlib import Path
 from PIL import Image
+
 import fitz
 import magic
+import multiprocessing
 from docling.backend.pypdfium2_backend import PyPdfiumDocumentBackend
 from docling.datamodel.base_models import InputFormat
 from docling.datamodel.pipeline_options import (
@@ -26,7 +28,7 @@ from app.utils.errors import (
     DatabaseError,
     EmptyPdfError,
     EncryptedPdfError,
-    FileTooLargeError,
+    FileContentTooLargeError,
     MalformedPdfError,
     PasswordProtectedPdfError,
     TooManyPdfPagesError,
@@ -39,6 +41,7 @@ from app.utils.errors import (
 max_pdf_pages = settings.max_pdf_pages
 
 # Helper Pipelines
+
 
 
 def pdf_pipeline(
@@ -109,19 +112,24 @@ def pdf_pipeline(
         return final_chunks
 
     result = converter.convert(filepath)
+
+    if (size := len(result.document.export_to_markdown().encode("utf-8"))) > settings.max_extracted_text_bytes:
+        raise FileContentTooLargeError(filename, size)
+
     return generate_chunks(dl_doc=result.document)
 
 
 def image_and_text_pipeline(filepath: Path):
-    """Processes the text and image files and returns the chunks of the extracted text"""
+    """Processes text and image files and returns extracted chunks."""
 
-    # initializing the converter
     converter = DocumentConverter()
+    image_extensions = {".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp", ".tiff", ".tif"}
 
-    if magic.from_file(filepath, mime=True).startswith("image"):
+    if filepath.suffix.lower() in image_extensions:
         try:
             with Image.open(filepath) as img:
                 width, height = img.size
+                img.verify()
         except Exception:
             raise CorruptedImageError(filepath.name)
 
@@ -134,7 +142,14 @@ def image_and_text_pipeline(filepath: Path):
                 settings.max_image_height,
             )
 
-    return generate_chunks(dl_doc=converter.convert(filepath).document)
+    try:
+        result = converter.convert(filepath)
+    except Exception:
+        if filepath.suffix.lower() in image_extensions:
+            raise CorruptedImageError(filepath.name)
+        raise
+
+    return generate_chunks(dl_doc=result.document)
 
 
 # Main data ingestion pipeline
@@ -188,14 +203,14 @@ async def ingestion_pipeline(
             try:
                 await db.commit()
 
-            except Exception:
+            except Exception as commit_error:
                 await db.rollback()
-                raise DatabaseError(str(e))
+                raise DatabaseError(str(commit_error))
 
     except Exception as e:
         async with AsyncSessionLocal() as db:
             job = await db.execute(
-                select(Jobs).where(Jobs.job_id==job_id)
+                select(Jobs).where(Jobs.job_id == job_id)
             ).scalars().first()
 
             failures = list(job.failed_files or [])
@@ -207,17 +222,18 @@ async def ingestion_pipeline(
 
             try:
                 await db.commit()
-
-            except Exception as e:
+            except Exception as commit_error:
                 await db.rollback()
+                raise DatabaseError(str(commit_error))
 
-                raise DatabaseError(str(e))
+        if isinstance(e, HTTPException):
+            raise e
         raise DatabaseError(str(e))
-    
+
     else:
         async with AsyncSessionLocal() as db:
             job = await db.execute(
-                select(Jobs).where(Jobs.job_id==job_id)
+                select(Jobs).where(Jobs.job_id == job_id)
             )
             job = job.scalars().first()
 
@@ -229,10 +245,10 @@ async def ingestion_pipeline(
             try:
                 await db.commit()
 
-            except Exception as e:
+            except Exception as commit_error:
                 await db.rollback()
 
-                raise DatabaseError(str(e))
+                raise DatabaseError(str(commit_error))
 
     finally:
         # Clean up local file from upload_files directory

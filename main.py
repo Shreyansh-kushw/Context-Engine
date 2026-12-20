@@ -26,7 +26,7 @@ from app.models import Jobs
 from app.schema import JobStatusResponse, QueryRequest
 from app.services.pipelines import ingestion_pipeline, retrieval_pipeline
 from app.utils.auth import get_job_or_403, get_owner_token, verify_api_key
-from app.utils.file_validator import MAX_REQUEST_BYTES, MAX_FILE_BYTES, validate_upload
+from app.utils.file_validator import MAX_REQUEST_BYTES, validate_upload, validate_file_count, validate_batch_size
 from app.utils.config import settings
 from app.utils.errors import (
     BatchTooLargeError,
@@ -86,8 +86,7 @@ async def upload_file(
 
     job_id = secrets.token_urlsafe(32)  # creating random job ids.
 
-    if len(files) > settings.max_file_count:
-        raise TooManyFilesError(settings.max_file_count)
+    validate_file_count(files)
     if not files:
         raise EmptyUploadError()
 
@@ -167,6 +166,8 @@ async def upload_file(
                 raise DatabaseError(str(e))
 
             raise InternalServerError(str(e))
+
+    validate_batch_size(total_request_bytes)
 
     return {"job_id": str(job_id), "message": "Files uploaded successfully"}
 
