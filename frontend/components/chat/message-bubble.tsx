@@ -6,6 +6,8 @@ import { Markdown } from '@/components/markdown'
 import type { SourceItem } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
+const isDemoMode = process.env.NEXT_PUBLIC_DEMO_MODE === 'true'
+
 export interface ChatMessage {
   id: string
   role: 'user' | 'assistant'
@@ -82,6 +84,11 @@ export function MessageBubble({
             <p className="text-sm text-destructive">{message.content}</p>
           ) : (
             <>
+              {isDemoMode && (
+                <span className="inline-block mb-1 mr-2 rounded bg-orange-400/90 px-2 py-0.5 text-xs font-semibold text-black align-middle">
+                  Demo Data
+                </span>
+              )}
               <Markdown content={message.content} />
 
               {/* Render cited sources if present */}

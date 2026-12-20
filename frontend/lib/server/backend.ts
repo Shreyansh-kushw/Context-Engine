@@ -7,14 +7,18 @@ export const OWNER_TOKEN_COOKIE = 'context_owner_token'
 function getBackendConfig() {
   const baseUrl = process.env.BACKEND_API_URL?.replace(/\/$/, '')
   const apiKey = process.env.BACKEND_API_KEY
+  const demoMode = process.env.NEXT_PUBLIC_DEMO_MODE === 'true'
+  const isProd = process.env.NODE_ENV === 'production'
 
   if (!baseUrl) {
-    throw new Error('BACKEND_API_URL is required; mock API behavior is disabled.')
+    throw new Error('BACKEND_API_URL is required; this frontend does not provide a mock backend.')
   }
   if (!apiKey) {
     throw new Error('BACKEND_API_KEY is required for backend access.')
   }
-
+  if (demoMode && isProd) {
+    throw new Error('Demo/mock mode cannot be enabled in production!')
+  }
   return { baseUrl, apiKey }
 }
 
