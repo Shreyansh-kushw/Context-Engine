@@ -138,8 +138,11 @@ async def ingestion_pipeline(
                 select(Jobs).where(Jobs.job_id==job_id)
             ).scalars().first()
 
-            job.succeeded = index + 1
-            job.failed_files = {"filename": filename, "error": str(e)}
+            failures = list(job.failed_files or [])
+            if isinstance(job.failed_files, dict):
+                failures = [job.failed_files]
+            failures.append({"filename": filename, "error": str(e)})
+            job.failed_files = failures
             job.status = "Failed"
 
             try:

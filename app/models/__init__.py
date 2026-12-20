@@ -58,5 +58,5 @@ class Jobs(Base):
     owner_token: Mapped[str] = mapped_column(String, index=True, nullable=False)
     total_files: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     succeeded: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
-    failed_files: Mapped[dict] = mapped_column(JSON, default=dict)
+    failed_files: Mapped[list] = mapped_column(JSON, default=list)
     status: Mapped[str] = mapped_column(String, nullable=False, default="Processing")
