@@ -1,6 +1,7 @@
 from pathlib import Path
-
+from PIL import Image
 import fitz
+import magic
 from docling.backend.pypdfium2_backend import PyPdfiumDocumentBackend
 from docling.datamodel.base_models import InputFormat
 from docling.datamodel.pipeline_options import (
@@ -17,15 +18,31 @@ from app.services import embedder
 from app.services.chunker import chunker, generate_chunks
 from app.services.llm_service import generate_response
 from app.utils.retrieval_utils import reciprocal_rank_fusion
+from app.utils.config import settings
 from app.services.reranker_service import rerank
 from app.database import AsyncSessionLocal
 from app.models import Jobs
+from app.utils.errors import (
+    DatabaseError,
+    EmptyPdfError,
+    EncryptedPdfError,
+    FileTooLargeError,
+    MalformedPdfError,
+    PasswordProtectedPdfError,
+    TooManyPdfPagesError,
+    UnsupportedFileTypeError,
+    JobNotFoundByIdError,
+    CorruptedImageError,
+    ImageTooLargeError,
+)
+
+max_pdf_pages = settings.max_pdf_pages
 
 # Helper Pipelines
 
 
 def pdf_pipeline(
-    filepath: Path,
+    filepath: Path, filename: str
 ):
     """Processes a PDF file and returns the chunks of the extracted text"""
 
@@ -44,10 +61,37 @@ def pdf_pipeline(
         }
     )
 
-    # getting the total number of pages in pdf - for batching
-    doc = fitz.open(filepath)
-    page_count = doc.page_count
-    doc.close()
+    try:
+        doc = fitz.open(filepath)
+    except Exception:
+        raise MalformedPdfError(filename)
+
+    try:
+        # 1. Check password protection first (metadata/page_count can be restricted before auth)
+        if doc.needs_pass:
+            raise PasswordProtectedPdfError(filename)
+
+        # 2. Check encryption (e.g., owner-password / permission-restricted PDFs)
+        if (doc.metadata or {}).get("encryption"):
+            raise EncryptedPdfError(filename)
+
+        # 3. Check page count & catch 0-page/broken documents
+        page_count = doc.page_count
+        if page_count == 0:
+            raise EmptyPdfError(filename)
+
+        if page_count > max_pdf_pages:
+            raise TooManyPdfPagesError(filename, page_count, max_pdf_pages)
+
+        # Optional: touch the first page to catch delayed xref/stream corruption
+        _ = doc[0]
+
+    except HTTPException:
+        raise
+    except Exception:
+        raise MalformedPdfError(filename)
+    finally:
+        doc.close()
 
     # checking if there is any need for batching.
     batching = True if page_count > 10 else False
@@ -74,6 +118,22 @@ def image_and_text_pipeline(filepath: Path):
     # initializing the converter
     converter = DocumentConverter()
 
+    if magic.from_file(filepath, mime=True).startswith("image"):
+        try:
+            with Image.open(filepath) as img:
+                width, height = img.size
+        except Exception:
+            raise CorruptedImageError(filepath.name)
+
+        if width > settings.max_image_width or height > settings.max_image_height:
+            raise ImageTooLargeError(
+                filepath.name,
+                width,
+                height,
+                settings.max_image_width,
+                settings.max_image_height,
+            )
+
     return generate_chunks(dl_doc=converter.convert(filepath).document)
 
 
@@ -91,7 +151,7 @@ async def ingestion_pipeline(
 
         # calling the proper pipeline based on filetype
         if file_ext.lower() == ".pdf":  # pdf pipeline
-            chunks = pdf_pipeline(filepath)
+            chunks = pdf_pipeline(filepath, filename)
 
         elif file_ext.lower() in {
             ".txt",
@@ -107,7 +167,7 @@ async def ingestion_pipeline(
             chunks = image_and_text_pipeline(filepath)
 
         else:  # unsupported file type
-            raise ValueError(f"Unsupported file type: {file_ext}")
+            raise UnsupportedFileTypeError(filename)
 
         # generating embeddings and adding to the table in database
         embeddings = embedder.generate_embeddings(
@@ -130,7 +190,7 @@ async def ingestion_pipeline(
 
             except Exception:
                 await db.rollback()
-                raise
+                raise DatabaseError(str(e))
 
     except Exception as e:
         async with AsyncSessionLocal() as db:
@@ -151,10 +211,8 @@ async def ingestion_pipeline(
             except Exception as e:
                 await db.rollback()
 
-                raise HTTPException(
-                    status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e)
-                )
-        raise
+                raise DatabaseError(str(e))
+        raise DatabaseError(str(e))
     
     else:
         async with AsyncSessionLocal() as db:
@@ -174,9 +232,7 @@ async def ingestion_pipeline(
             except Exception as e:
                 await db.rollback()
 
-                raise HTTPException(
-                    status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e)
-                )
+                raise DatabaseError(str(e))
 
     finally:
         # Clean up local file from upload_files directory
@@ -197,9 +253,7 @@ async def retrieval_pipeline(query: str, job_id: str, db: AsyncSession):
     job_exists = await db.scalar(select(stmt))
     
     if not job_exists:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Job ID not found!"
-        )
+        raise JobNotFoundByIdError()
 
     # getting all the database fields with the given filename.
     vector_search = await db.execute(
@@ -236,6 +290,5 @@ async def retrieval_pipeline(query: str, job_id: str, db: AsyncSession):
 
     else:
         top_chunks = []
-
     response = await generate_response(chunks=top_chunks, question=query)
     return response

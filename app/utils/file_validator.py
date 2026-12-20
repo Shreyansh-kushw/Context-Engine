@@ -1,6 +1,14 @@
 import magic
-from fastapi import HTTPException, status
 from pathlib import Path
+
+from app.utils.config import settings
+from app.utils.errors import (
+    EmptyFileError,
+    FileTooLargeError,
+    MimeMismatchError,
+    UnsupportedExtensionError,
+    UnsupportedMimeError,
+)
 
 ALLOWED_MIME = {
     ".pdf": "application/pdf",
@@ -14,8 +22,8 @@ ALLOWED_MIME = {
     ".tiff": "image/tiff",
     ".tif": "image/tiff",
 }
-MAX_REQUEST_BYTES = 100 * 1024 * 1024 # 100MB
-MAX_FILE_BYTES = 25 * 1024 * 1024  # 25MB
+MAX_REQUEST_BYTES = settings.max_request_bytes
+MAX_FILE_BYTES = settings.max_file_bytes
 CHUNK_SIZE = 1024 * 1024  # 1 MB
 
 async def validate_upload(file, filename: str, destination):
@@ -28,21 +36,30 @@ async def validate_upload(file, filename: str, destination):
             if total_bytes > MAX_FILE_BYTES:
                 if destination.exists():
                     destination.unlink()
-
-                raise HTTPException(
-                    status_code=status.HTTP_413_PAYLOAD_TOO_LARGE,
-                    detail=f"{filename} exceeds size limit",
-                )
+                raise FileTooLargeError(filename, MAX_FILE_BYTES)
 
             output.write(chunk)
 
-    mime = magic.from_file(destination, mime=True)
-    if mime not in ALLOWED_MIME.values() or mime != ALLOWED_MIME.get(destination.suffix):
+    if total_bytes == 0:
         if destination.exists():
-                destination.unlink()
-        raise HTTPException(
-            status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
-            detail=f"{filename}: unsupported type {mime}",
-        )
+            destination.unlink()
+        raise EmptyFileError(filename)
+
+    suffix = destination.suffix.lower()
+    if suffix not in ALLOWED_MIME:
+        if destination.exists():
+            destination.unlink()
+        raise UnsupportedExtensionError(filename)
+
+    mime = magic.from_file(destination, mime=True)
+    expected_mime = ALLOWED_MIME[suffix]
+    if mime not in ALLOWED_MIME.values():
+        if destination.exists():
+            destination.unlink()
+        raise UnsupportedMimeError(filename, mime)
+    if mime != expected_mime:
+        if destination.exists():
+            destination.unlink()
+        raise MimeMismatchError(filename, suffix, mime)
 
     return total_bytes

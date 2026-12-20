@@ -27,6 +27,17 @@ from app.schema import JobStatusResponse, QueryRequest
 from app.services.pipelines import ingestion_pipeline, retrieval_pipeline
 from app.utils.auth import get_job_or_403, get_owner_token, verify_api_key
 from app.utils.file_validator import MAX_REQUEST_BYTES, MAX_FILE_BYTES, validate_upload
+from app.utils.config import settings
+from app.utils.errors import (
+    BatchTooLargeError,
+    DatabaseError,
+    EmptyUploadError,
+    JobFailedError,
+    JobProcessingError,
+    InternalServerError,
+    RequestTooLargeError,
+    TooManyFilesError,
+)
 
 app = FastAPI()
 
@@ -52,14 +63,10 @@ async def limit_request_size(request: Request, call_next):
         content_length = request.headers.get("content-length")
 
         if content_length and int(content_length) > MAX_REQUEST_BYTES:
-            # NOTE: We cannot raise HTTPExceptions inside middleware endpoints
-            # It will crash the fastapi exception handlers.
-            # instead we need to return JSONResponse manually for middleware endpoints.
-            # raise HTTPException(status_code=status.HTTP_413_PAYLOAD_TOO_LARGE, detail="File too large. (MAX: 25MB)")
-
+            error = RequestTooLargeError(MAX_REQUEST_BYTES)
             return JSONResponse(
-                status_code=status.HTTP_413_PAYLOAD_TOO_LARGE,
-                content={"detail": "Request too large. (MAX: 100MB)"},
+                status_code=error.status_code,
+                content={"detail": error.detail},
             )
 
     return await call_next(request)
@@ -79,22 +86,16 @@ async def upload_file(
 
     job_id = secrets.token_urlsafe(32)  # creating random job ids.
 
-    if len(files) > 10:
-        raise HTTPException(
-                    status_code=status.HTTP_413_PAYLOAD_TOO_LARGE,
-                    detail="Max allowed 10 files per request.",
-                )
-    elif not files:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="No file uploaded.",
-        )
-    else:
-        new_job = Jobs(
-            job_id=job_id,
-            owner_token=owner_token,
-            total_files=len(files),
-        )
+    if len(files) > settings.max_file_count:
+        raise TooManyFilesError(settings.max_file_count)
+    if not files:
+        raise EmptyUploadError()
+
+    new_job = Jobs(
+        job_id=job_id,
+        owner_token=owner_token,
+        total_files=len(files),
+    )
 
     try:
         db.add(new_job)
@@ -103,9 +104,7 @@ async def upload_file(
     except Exception as e:
         await db.rollback()
 
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e)
-        )
+        raise DatabaseError(str(e))
 
     total_request_bytes= 0
     for index, file in enumerate(files):
@@ -119,10 +118,7 @@ async def upload_file(
             if total_request_bytes > MAX_REQUEST_BYTES:
                 if filepath.exists():
                     filepath.unlink()
-                raise HTTPException(
-                    status_code=status.HTTP_413_PAYLOAD_TOO_LARGE,
-                    detail=f"Max allowed size of 100MB per request.",
-                )
+                raise BatchTooLargeError(MAX_REQUEST_BYTES)
 
             background_tasks.add_task(ingestion_pipeline, filename, filepath, job_id, index)
 
@@ -145,9 +141,7 @@ async def upload_file(
             except Exception as e:
                 await db.rollback()
 
-                raise HTTPException(
-                    status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e)
-                )
+                raise DatabaseError(str(e))
 
             raise exc
 
@@ -170,13 +164,9 @@ async def upload_file(
             except Exception as e:
                 await db.rollback()
 
-                raise HTTPException(
-                    status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e)
-                )
+                raise DatabaseError(str(e))
 
-            raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e)
-            )
+            raise InternalServerError(str(e))
 
     return {"job_id": str(job_id), "message": "Files uploaded successfully"}
 
@@ -209,16 +199,10 @@ async def ques_answer(
                 if isinstance(item, dict)
             )
 
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail=failure_detail or "This document job failed and cannot be queried.",
-        )
+        raise JobFailedError(failure_detail or "This document job failed and cannot be queried.")
 
     if normalized_status != "success":
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="This document job is still processing. Please wait until indexing completes.",
-        )
+        raise JobProcessingError()
 
     job_id = job.job_id
 

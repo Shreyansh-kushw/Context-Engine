@@ -10,5 +10,14 @@ class Settings(BaseSettings):
     groq_model: str
     api_key: str
 
+    max_request_bytes: int = 100 * 1024 * 1024
+    max_file_bytes: int = 25 * 1024 * 1024
+    max_file_count: int = 10
+    max_pdf_pages: int = 100
+    max_image_width: int = 10000
+    max_image_height: int = 10000
+    max_extracted_text_bytes: int = 10 * 1024 * 1024
+    max_parser_seconds: float = 300
+
 
 settings = Settings()
