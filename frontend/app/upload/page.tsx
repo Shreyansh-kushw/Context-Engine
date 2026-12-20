@@ -11,7 +11,15 @@ import { useToast } from '@/components/toast'
 import { Button } from '@/components/ui/button'
 import { checkJobStatus, uploadFiles, type JobStatusResponse } from '@/lib/api'
 import { JOB_COOKIE, setCookie } from '@/lib/cookies'
-import { ACCEPTED_ATTR, ACCEPTED_EXTENSIONS, isAccepted } from '@/lib/format'
+import {
+  ACCEPTED_ATTR,
+  ACCEPTED_EXTENSIONS,
+  isAccepted,
+  MAX_BATCH_BYTES,
+  MAX_FILES_PER_UPLOAD,
+  MAX_FILE_BYTES,
+  formatBytes,
+} from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 export default function UploadPage() {
@@ -124,15 +132,25 @@ export default function UploadPage() {
       let rejected = 0
 
       for (const file of list) {
-        if (isAccepted(file)) accepted.push(file)
-        else rejected += 1
+        if (!isAccepted(file)) {
+          rejected += 1
+        } else if (file.size > MAX_FILE_BYTES) {
+          rejected += 1
+          toast({
+            variant: 'error',
+            title: 'File too large',
+            description: `${file.name} exceeds ${formatBytes(MAX_FILE_BYTES)}.`,
+          })
+        } else {
+          accepted.push(file)
+        }
       }
 
-      if (rejected > 0) {
+      if (rejected > 0 && accepted.length === 0) {
         toast({
           variant: 'error',
           title: 'Some files were skipped',
-          description: `Only ${ACCEPTED_EXTENSIONS.join(', ')} files are supported.`,
+          description: `Only ${ACCEPTED_EXTENSIONS.join(', ')} files up to ${formatBytes(MAX_FILE_BYTES)} are supported.`,
         })
       }
 
@@ -141,7 +159,28 @@ export default function UploadPage() {
         const deduped = accepted.filter(
           (f) => !seen.has(`${f.name}-${f.size}`),
         )
-        return [...prev, ...deduped]
+        const combined = [...prev, ...deduped]
+
+        if (combined.length > MAX_FILES_PER_UPLOAD) {
+          toast({
+            variant: 'error',
+            title: 'Too many files',
+            description: `You can upload up to ${MAX_FILES_PER_UPLOAD} files at once.`,
+          })
+          return combined.slice(0, MAX_FILES_PER_UPLOAD)
+        }
+
+        const batchSize = combined.reduce((sum, file) => sum + file.size, 0)
+        if (batchSize > MAX_BATCH_BYTES) {
+          toast({
+            variant: 'error',
+            title: 'Batch too large',
+            description: `The batch limit is ${formatBytes(MAX_BATCH_BYTES)}.`,
+          })
+          return prev
+        }
+
+        return combined
       })
     },
     [toast],

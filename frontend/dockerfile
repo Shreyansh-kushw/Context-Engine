@@ -13,13 +13,6 @@ FROM base AS builder
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
-# Build arguments for environment configuration
-ARG NEXT_PUBLIC_API_URL=http://localhost:8000
-ARG API_KEY=""
-ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
-ENV API_KEY=$API_KEY
-ENV NEXT_TELEMETRY_DISABLED=1
-
 RUN npm run build
 
 # 4. Production Runner stage

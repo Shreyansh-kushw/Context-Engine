@@ -168,8 +168,8 @@ sequenceDiagram
 
    Create `frontend/.env.local`:
    ```env
-   NEXT_PUBLIC_API_URL=http://localhost:8000
-   API_KEY=your_secure_api_key_here
+   BACKEND_API_URL=http://backend:8000
+   BACKEND_API_KEY=your_secure_api_key_here
    ```
 
 3. **Launch the stack:**

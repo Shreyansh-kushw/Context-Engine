@@ -1,27 +1,44 @@
-import { NextResponse } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server'
 
-// Mock implementation of POST /upload-files.
-// Accepts multipart/form-data with a "files" key and returns a generated job id.
-export async function POST(request: Request) {
-  const formData = await request.formData()
-  const files = formData.getAll('files')
+import {
+  getBackendOwnerToken,
+  OWNER_TOKEN_COOKIE,
+  proxyToBackend,
+} from '@/lib/server/backend'
 
-  if (!files || files.length === 0) {
-    return NextResponse.json(
-      { message: 'No files were provided.' },
-      { status: 400 },
-    )
+export async function POST(request: NextRequest) {
+  try {
+    const formData = await request.formData()
+    const backendForm = new FormData()
+
+    for (const file of formData.getAll('files')) {
+      if (file instanceof File) backendForm.append('files', file, file.name)
+    }
+
+    if (!backendForm.has('files')) {
+      return NextResponse.json({ message: 'No files were provided.' }, { status: 400 })
+    }
+
+    const { token, shouldSetCookie } = await getBackendOwnerToken()
+    const response = await proxyToBackend('/upload-files', {
+      method: 'POST',
+      body: backendForm,
+    }, token)
+
+    const result = NextResponse.json(await response.json(), { status: response.status })
+    if (shouldSetCookie) {
+      const secure = process.env.NODE_ENV === 'production'
+      result.cookies.set(OWNER_TOKEN_COOKIE, token, {
+        httpOnly: true,
+        sameSite: 'lax',
+        secure,
+        path: '/',
+        maxAge: 365 * 24 * 60 * 60,
+      })
+    }
+    return result
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Backend configuration error.'
+    return NextResponse.json({ detail: message }, { status: 500 })
   }
-
-  // Simulate extraction + contextualization latency.
-  await new Promise((resolve) => setTimeout(resolve, 1600))
-
-  const jobId = `job_${crypto.randomUUID().replace(/-/g, '').slice(0, 20)}`
-
-  return NextResponse.json({
-    job_id: jobId,
-    message: `Processed ${files.length} document${
-      files.length === 1 ? '' : 's'
-    } and built a searchable context index.`,
-  })
 }

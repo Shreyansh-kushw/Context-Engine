@@ -99,12 +99,8 @@ async def upload_file(
     for index, file in enumerate(files):
         try:
             filename = file.filename
-            content = await file.read()
-            validate_upload(content, filename)
             filepath = UPLOAD_DIR / f"{job_id}{index + 1}{Path(file.filename).suffix}"
-
-            async with aiofiles.open(filepath, mode="wb") as f:
-                await f.write(content)
+            await validate_upload(file, filename, filepath)
 
             background_tasks.add_task(ingestion_pipeline, filename, filepath, job_id, index)
 

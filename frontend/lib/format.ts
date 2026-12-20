@@ -22,9 +22,43 @@ export const ACCEPTED_EXTENSIONS = [
 
 export const ACCEPTED_ATTR = ACCEPTED_EXTENSIONS.join(',')
 
+export const ACCEPTED_MIME_TYPES = [
+  'application/pdf',
+  'text/plain',
+  'image/jpeg',
+  'image/png',
+  'image/gif',
+  'image/bmp',
+  'image/webp',
+  'image/tiff',
+] as const
+
+export const EXTENSION_MIME_TYPES: Readonly<Record<string, readonly string[]>> = {
+  '.pdf': ['application/pdf'],
+  '.txt': ['text/plain'],
+  '.jpg': ['image/jpeg'],
+  '.jpeg': ['image/jpeg'],
+  '.png': ['image/png'],
+  '.gif': ['image/gif'],
+  '.bmp': ['image/bmp'],
+  '.webp': ['image/webp'],
+  '.tiff': ['image/tiff'],
+  '.tif': ['image/tiff'],
+}
+
+export const MAX_FILES_PER_UPLOAD = 10
+export const MAX_FILE_BYTES = 25 * 1024 * 1024
+export const MAX_BATCH_BYTES = 100 * 1024 * 1024
+
 export function isAccepted(file: File): boolean {
   const name = file.name.toLowerCase()
-  return ACCEPTED_EXTENSIONS.some((ext) => name.endsWith(ext))
+  const extension = ACCEPTED_EXTENSIONS.find((ext) => name.endsWith(ext))
+  if (!extension) return false
+
+  // Some browsers omit type. In that case, the backend must perform detected-MIME validation.
+  if (!file.type) return true
+
+  return EXTENSION_MIME_TYPES[extension].includes(file.type.toLowerCase())
 }
 
 export type FileKind = 'pdf' | 'text' | 'image' | 'other'

@@ -1,12 +1,6 @@
-// API client for the Context Engine backend.
-//
-// When NEXT_PUBLIC_API_URL is set (e.g. "http://localhost:8000"), requests go
-// to that backend. Otherwise they fall back to the built-in mock route handlers
-// under /api so the app is fully previewable inside v0 without a backend.
-import { getOrCreateOwnerToken } from './cookies'
-
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || '/api'
-const API_KEY = process.env.API_KEY || ''
+// Browser API client. All requests stay on the Next.js origin and are
+// forwarded to FastAPI by trusted server-side route handlers.
+const API_BASE = '/api'
 
 
 export interface UploadResponse {
@@ -47,19 +41,13 @@ export interface JobStatusResponse {
 }
 
 /**
- * Returns common authentication headers (X-OWNER-TOKEN and X-API-KEY)
- * attached to all requests to the backend.
+ * Common headers for same-origin Next.js route handlers.
+ * Backend credentials are never sent by browser code.
  */
 export function getAuthHeaders(
   customHeaders: Record<string, string> = {},
 ): Record<string, string> {
-  const ownerToken = getOrCreateOwnerToken()
-  const headers: Record<string, string> = {
-    'X-OWNER-TOKEN': ownerToken,
-    'X-API-KEY': API_KEY,
-    ...customHeaders,
-  }
-  return headers
+  return customHeaders
 }
 
 export async function uploadFiles(files: File[]): Promise<UploadResponse> {
