@@ -32,11 +32,10 @@ export function MessageBubble({
     setTimeout(() => setCopied(false), 1500)
   }
 
-  // Deduplicate sources by filename
   const uniqueSources = message.sources
     ? Array.from(
         new Map(
-          message.sources.map((s) => [s.filename, s]),
+          message.sources.map((source) => [source.chunk_id ?? source.filename, source]),
         ).values(),
       )
     : []
@@ -100,7 +99,7 @@ export function MessageBubble({
                   <div className="mt-1.5 flex flex-wrap gap-1.5">
                     {uniqueSources.map((source, index) => (
                       <span
-                        key={`${source.filename}-${index}`}
+                        key={`${source.filename}-${source.chunk_id ?? index}`}
                         className="inline-flex items-center gap-1.5 rounded-md border border-border/80 bg-muted/40 px-2 py-1 text-xs text-foreground/90 transition-colors hover:bg-muted/70"
                         title={source.filename}
                       >
@@ -108,6 +107,11 @@ export function MessageBubble({
                         <span className="max-w-[200px] truncate">
                           {source.filename}
                         </span>
+                        {source.chunk_id != null && (
+                          <span className="text-[10px] text-muted-foreground">
+                            Chunk {source.chunk_id}
+                          </span>
+                        )}
                         {source.page != null && (
                           <span className="text-[10px] text-muted-foreground">
                             p.{source.page}
