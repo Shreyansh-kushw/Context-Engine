@@ -7,10 +7,10 @@ from app.services.pipelines import image_and_text_pipeline, pdf_pipeline
 from app.utils.errors import (
     BatchTooLargeError,
     CorruptedImageError,
+    ImageTooLargeError,
     MalformedPdfError,
     MimeMismatchError,
     TooManyFilesError,
-    ImageTooLargeError,
 )
 from app.utils.file_validator import (
     MAX_REQUEST_BYTES,

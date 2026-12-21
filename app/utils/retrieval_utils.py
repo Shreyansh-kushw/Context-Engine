@@ -1,5 +1,6 @@
 from app.models import Chunks
 
+
 def reciprocal_rank_fusion(
     ranked_lists: list[list[Chunks]],
     k: int = 60,

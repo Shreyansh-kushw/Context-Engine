@@ -1,5 +1,3 @@
-from typing import Optional
-
 from pydantic import BaseModel, Field
 
 
@@ -12,8 +10,8 @@ class JobStatusResponse(BaseModel):
     progress: int = Field(ge=0, le=100, description="Processing progress percentage.")
     succeeded: int = Field(ge=0, description="Number of successfully processed files.")
     total_files: int = Field(ge=0, description="Total number of files in the job.")
-    failed_files: Optional[list[dict]] = Field(default=None, description="Failure details for every failed file.")
-    detail: Optional[str] = Field(default=None, description="Detailed failure message when applicable.")
+    failed_files: list[dict] | None = Field(default=None, description="Failure details for every failed file.")
+    detail: str | None = Field(default=None, description="Detailed failure message when applicable.")
 
 
 class QueryRequest(BaseModel):

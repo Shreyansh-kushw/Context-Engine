@@ -1,15 +1,17 @@
-import magic
 from pathlib import Path
+
+import aiofiles
+import magic
 
 from app.utils.config import settings
 from app.utils.errors import (
+    BatchTooLargeError,
     EmptyFileError,
     FileTooLargeError,
     MimeMismatchError,
+    TooManyFilesError,
     UnsupportedExtensionError,
     UnsupportedMimeError,
-    BatchTooLargeError,
-    TooManyFilesError,
 )
 
 ALLOWED_MIME = {
@@ -44,7 +46,7 @@ async def validate_upload(file, filename: str, destination):
     destination = Path(destination).resolve()
 
     try:
-        with open(destination, "wb") as output:
+        async with aiofiles.open(destination, "wb") as output:
             while True:
                 chunk = await file.read(CHUNK_SIZE)
                 if not chunk:
@@ -55,7 +57,7 @@ async def validate_upload(file, filename: str, destination):
                 if total_bytes > MAX_FILE_BYTES:
                     raise FileTooLargeError(filename, MAX_FILE_BYTES)
 
-                output.write(chunk)
+                await output.write(chunk)
     except Exception:
         if destination.exists():
             destination.unlink()

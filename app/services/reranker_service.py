@@ -1,7 +1,5 @@
 from sentence_transformers import CrossEncoder
 
-from app.models import Chunks
-
 model = CrossEncoder("cross-encoder/ms-marco-MiniLM-L6-v2")
 
 def rerank(query:str, fused_chunks: list[dict]) -> list[dict]:

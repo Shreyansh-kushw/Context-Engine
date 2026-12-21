@@ -1,10 +1,7 @@
 from pathlib import Path
-from PIL import Image
 
 import fitz
 import groq
-import magic
-import multiprocessing
 from docling.backend.pypdfium2_backend import PyPdfiumDocumentBackend
 from docling.datamodel.base_models import InputFormat
 from docling.datamodel.pipeline_options import (
@@ -12,35 +9,35 @@ from docling.datamodel.pipeline_options import (
     PdfPipelineOptions,
 )
 from docling.document_converter import DocumentConverter, PdfFormatOption
-from fastapi import HTTPException, status
-from sqlalchemy import select, func
+from fastapi import HTTPException
+from PIL import Image
+from sqlalchemy import func, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 from tenacity import RetryError
 
-from app.models import Chunks
+from app.database import AsyncSessionLocal
+from app.models import Chunks, Jobs
 from app.services import embedder
 from app.services.chunker import chunker, generate_chunks
 from app.services.llm_service import NO_EVIDENCE_ANSWER, generate_response
-from app.utils.retrieval_utils import reciprocal_rank_fusion
-from app.utils.config import settings
 from app.services.reranker_service import rerank
-from app.database import AsyncSessionLocal
-from app.models import Jobs
+from app.utils.config import settings
 from app.utils.errors import (
+    CorruptedImageError,
     DatabaseError,
     EmptyPdfError,
     EncryptedPdfError,
     FileContentTooLargeError,
+    ImageTooLargeError,
+    JobNotFoundByIdError,
     MalformedPdfError,
     PasswordProtectedPdfError,
+    ProviderError,
     TooManyPdfPagesError,
     UnsupportedFileTypeError,
-    JobNotFoundByIdError,
-    CorruptedImageError,
-    ImageTooLargeError,
-    ProviderError,
 )
+from app.utils.retrieval_utils import reciprocal_rank_fusion
 
 max_pdf_pages = settings.max_pdf_pages
 
@@ -101,7 +98,7 @@ def pdf_pipeline(
         doc.close()
 
     # checking if there is any need for batching.
-    batching = True if page_count > 10 else False
+    batching = page_count > 10 
 
     if batching:  # batching logic
         total_size=0
@@ -113,7 +110,7 @@ def pdf_pipeline(
             result = converter.convert(filepath, page_range=(start, end))
             total_size += len(result.document.export_to_markdown().encode("utf-8"))
             if total_size > settings.max_extracted_text_bytes:
-                raise FileContentTooLargeError(filename, size)
+                raise FileContentTooLargeError(filename, total_size)
             chunks = generate_chunks(dl_doc=result.document)
             final_chunks.extend(chunks)
 
@@ -158,7 +155,7 @@ def image_and_text_pipeline(filepath: Path):
         raise
 
     if (size := len(result.document.export_to_markdown().encode("utf-8"))) > settings.max_extracted_text_bytes:
-        raise FileContentTooLargeError(filename, size)
+        raise FileContentTooLargeError(filepath.name, size)
 
     return generate_chunks(dl_doc=result.document)
 
@@ -216,7 +213,7 @@ async def ingestion_pipeline(filepaths: list[Path]):
                 try:
                     await db.commit()
 
-                except Exception as commit_error:
+                except Exception:
                     await db.rollback()
                     raise DatabaseError()
 
@@ -237,12 +234,12 @@ async def ingestion_pipeline(filepaths: list[Path]):
                 try:
                     await db.commit()
 
-                except Exception as commit_error:
+                except Exception:
                     await db.rollback()
                     raise DatabaseError()
 
             if isinstance(e, HTTPException):
-                raise e
+                raise 
             raise DatabaseError()
 
         else:
@@ -260,7 +257,7 @@ async def ingestion_pipeline(filepaths: list[Path]):
                 try:
                     await db.commit()
 
-                except Exception as e:
+                except Exception:
                     await db.rollback()
                     raise DatabaseError()
 

@@ -1,5 +1,4 @@
 import secrets
-import aiofiles
 from pathlib import Path
 from typing import Annotated
 
@@ -11,7 +10,6 @@ from fastapi import (
     HTTPException,
     Request,
     UploadFile,
-    status,
 )
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -27,17 +25,20 @@ from app.models import Jobs
 from app.schema import JobStatusResponse, QueryRequest
 from app.services.pipelines import ingestion_pipeline, retrieval_pipeline
 from app.utils.auth import get_job_or_403, get_owner_token, verify_api_key
-from app.utils.file_validator import MAX_REQUEST_BYTES, validate_upload, validate_file_count, validate_batch_size
-from app.utils.config import settings
 from app.utils.errors import (
     BatchTooLargeError,
     DatabaseError,
     EmptyUploadError,
+    InternalServerError,
     JobFailedError,
     JobProcessingError,
-    InternalServerError,
     RequestTooLargeError,
-    TooManyFilesError,
+)
+from app.utils.file_validator import (
+    MAX_REQUEST_BYTES,
+    validate_batch_size,
+    validate_file_count,
+    validate_upload,
 )
 
 app = FastAPI()
@@ -101,7 +102,7 @@ async def upload_file(
         db.add(new_job)
         await db.commit()
 
-    except Exception as e:
+    except Exception:
         await db.rollback()
         raise DatabaseError()
 
@@ -139,7 +140,7 @@ async def upload_file(
         try:
             await db.commit()
 
-        except Exception as e:
+        except Exception:
             await db.rollback()
 
             raise DatabaseError()
