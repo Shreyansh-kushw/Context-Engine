@@ -166,105 +166,108 @@ def image_and_text_pipeline(filepath: Path):
 # Main data ingestion pipeline
 
 
-async def ingestion_pipeline(
-    filename: str, filepath: Path, job_id: str, index: int
-):
+async def ingestion_pipeline(filepaths: list[Path]):
     """The main ingest data pipeline"""
 
-    try:
-        # getting the filename and filetype
-        file_ext = filepath.suffix
+    for filepath in filepaths:
+        filename = filepath.name
+        job_id = filepath.name[:43]
 
-        # calling the proper pipeline based on filetype
-        if file_ext.lower() == ".pdf":  # pdf pipeline
-            chunks = pdf_pipeline(filepath, filename)
+        try:
+            # getting the filename and filetype
+            file_ext = filepath.suffix
 
-        elif file_ext.lower() in {
-            ".txt",
-            ".jpg",
-            ".jpeg",
-            ".png",
-            ".gif",
-            ".bmp",
-            ".webp",
-            ".tiff",
-            ".tif",
-        }:  # image and text pipeline
-            chunks = image_and_text_pipeline(filepath)
+            # calling the proper pipeline based on filetype
+            if file_ext.lower() == ".pdf":  # pdf pipeline
+                chunks = pdf_pipeline(filepath, filename)
 
-        else:  # unsupported file type
-            raise UnsupportedFileTypeError(filename)
+            elif file_ext.lower() in {
+                ".txt",
+                ".jpg",
+                ".jpeg",
+                ".png",
+                ".gif",
+                ".bmp",
+                ".webp",
+                ".tiff",
+                ".tif",
+            }:  # image and text pipeline
+                chunks = image_and_text_pipeline(filepath)
 
-        # generating embeddings and adding to the table in database
-        embeddings = embedder.generate_embeddings(
-            [chunker.contextualize(chunk) for chunk in chunks]
-        )
+            else:  # unsupported file type
+                raise UnsupportedFileTypeError(filename)
 
-        async with AsyncSessionLocal() as db:
-            for chunk, embedding in zip(chunks, embeddings):
-                new_chunk_field = Chunks(
-                    job_id=job_id,
-                    source_filename=filename,
-                    chunk_text=chunker.contextualize(chunk),
-                    embedding=embedding,
-                )
-
-                db.add(new_chunk_field)
-
-            try:
-                await db.commit()
-
-            except Exception as commit_error:
-                await db.rollback()
-                raise DatabaseError()
-
-    except Exception as e:
-        async with AsyncSessionLocal() as db:
-            job = await db.execute(
-                select(Jobs).where(Jobs.job_id == job_id)
-            ).scalars().first()
-
-            failures = list(job.failed_files or [])
-            if isinstance(job.failed_files, dict):
-                failures = [job.failed_files]
-            failures.append({"filename": filename, "error": str(e)})
-            job.failed_files = failures
-            job.status = "Failed"
-
-            try:
-                await db.commit()
-            except Exception as commit_error:
-                await db.rollback()
-                raise DatabaseError()
-
-        if isinstance(e, HTTPException):
-            raise e
-        raise DatabaseError()
-
-    else:
-        async with AsyncSessionLocal() as db:
-            job = await db.execute(
-                select(Jobs).where(Jobs.job_id == job_id)
+            # generating embeddings and adding to the table in database
+            embeddings = embedder.generate_embeddings(
+                [chunker.contextualize(chunk) for chunk in chunks]
             )
-            job = job.scalars().first()
 
-            job.succeeded += 1
+            async with AsyncSessionLocal() as db:
+                for chunk, embedding in zip(chunks, embeddings):
+                    new_chunk_field = Chunks(
+                        job_id=job_id,
+                        source_filename=filename,
+                        chunk_text=chunker.contextualize(chunk),
+                        embedding=embedding,
+                    )
 
-            if job.succeeded == job.total_files:
-                job.status = "Success"
+                    db.add(new_chunk_field)
 
-            try:
-                await db.commit()
+                try:
+                    await db.commit()
 
-            except Exception as e:
-                await db.rollback()
+                except Exception as commit_error:
+                    await db.rollback()
+                    raise DatabaseError()
 
-                raise DatabaseError()
+        except Exception as e:
+            async with AsyncSessionLocal() as db:
+                result = await db.execute(
+                    select(Jobs).where(Jobs.job_id == job_id)
+                )
+                job = result.scalars().first()
 
-    finally:
-        # Clean up local file from upload_files directory
-        if filepath.exists():
-            filepath.unlink(missing_ok=True)
+                failures = list(job.failed_files or [])
+                if isinstance(job.failed_files, dict):
+                    failures = [job.failed_files]
+                failures.append({"filename": filename, "error": str(e)})
+                job.failed_files = failures
+                job.status = "Failed"
+
+                try:
+                    await db.commit()
+
+                except Exception as commit_error:
+                    await db.rollback()
+                    raise DatabaseError()
+
+            if isinstance(e, HTTPException):
+                raise e
+            raise DatabaseError()
+
+        else:
+            async with AsyncSessionLocal() as db:
+                job = await db.execute(
+                    select(Jobs).where(Jobs.job_id == job_id)
+                )
+                job = job.scalars().first()
+
+                job.succeeded += 1
+
+                if job.succeeded == job.total_files:
+                    job.status = "Success"
+
+                try:
+                    await db.commit()
+
+                except Exception as e:
+                    await db.rollback()
+                    raise DatabaseError()
+
+        finally:
+            # Clean up local file from upload_files directory
+            if filepath.exists():
+                filepath.unlink(missing_ok=True)
 
 
 # Main retrieval pipeline

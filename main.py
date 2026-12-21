@@ -107,8 +107,8 @@ async def upload_file(
 
     total_request_bytes= 0
     staged_files = []
-    for index, file in enumerate(files):
-        try:
+    try:
+        for index, file in enumerate(files):
             filename = file.filename
             filepath = UPLOAD_DIR / f"{job_id}{index + 1}{Path(file.filename).suffix}"
             file_bytes = await validate_upload(file, filename, filepath)
@@ -123,55 +123,54 @@ async def upload_file(
             
             staged_files.append(filepath)
 
-            background_tasks.add_task(ingestion_pipeline, filename, filepath, job_id, index)
+    except HTTPException as exc:
 
-        except HTTPException as exc:
+        job = await db.execute(
+            select(Jobs).where(Jobs.job_id==job_id)
+        ).scalars().first()
 
-            job = await db.execute(
-                select(Jobs).where(Jobs.job_id==job_id)
-            ).scalars().first()
+        failures = list(job.failed_files or [])
+        if isinstance(job.failed_files, dict):
+            failures = [job.failed_files]
+        failures.append({"filename": filename, "error": str(exc.detail)})
+        job.failed_files = failures
+        job.status = "Failed"
 
-            failures = list(job.failed_files or [])
-            if isinstance(job.failed_files, dict):
-                failures = [job.failed_files]
-            failures.append({"filename": filename, "error": str(exc.detail)})
-            job.failed_files = failures
-            job.status = "Failed"
-
-            try:
-                await db.commit()
-
-            except Exception as e:
-                await db.rollback()
-
-                raise DatabaseError()
-
-            raise exc
+        try:
+            await db.commit()
 
         except Exception as e:
-            # raising standard 500 error if any unknown exceptions are encountered.
-            job = await db.execute(
-                select(Jobs).where(Jobs.job_id==job_id)
-            ).scalars().first()
+            await db.rollback()
 
-            failures = list(job.failed_files or [])
-            if isinstance(job.failed_files, dict):
-                failures = [job.failed_files]
-            failures.append({"filename": filename, "error": str(e)})
-            job.failed_files = failures
-            job.status = "Failed"
+            raise DatabaseError()
 
-            try:
-                await db.commit()
+        raise exc
 
-            except Exception as e:
-                await db.rollback()
+    except Exception as e:
+        # raising standard 500 error if any unknown exceptions are encountered.
+        job = await db.execute(
+            select(Jobs).where(Jobs.job_id==job_id)
+        ).scalars().first()
 
-                raise DatabaseError()
+        failures = list(job.failed_files or [])
+        if isinstance(job.failed_files, dict):
+            failures = [job.failed_files]
+        failures.append({"filename": filename, "error": str(e)})
+        job.failed_files = failures
+        job.status = "Failed"
 
-            raise InternalServerError(str(e))
+        try:
+            await db.commit()
+
+        except Exception as e:
+            await db.rollback()
+
+            raise DatabaseError()
+
+        raise InternalServerError(str(e))
 
     validate_batch_size(total_request_bytes)
+    background_tasks.add_task(ingestion_pipeline, staged_files)
 
     return {"job_id": str(job_id), "message": "Files uploaded successfully"}
 
