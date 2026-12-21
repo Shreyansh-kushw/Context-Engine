@@ -2,15 +2,15 @@ from app.models import Chunks
 
 def reciprocal_rank_fusion(
     ranked_lists: list[list[Chunks]],
-    k: int = 60, # constant used in the rrf formula
+    k: int = 60,
 ) -> list[dict]:
-    
     """
     Performs Reciprocal Rank Fusion (RRF) to merge multiple ranked lists of chunks.
 
     RRF combines ranked results from different retrieval systems (or different
-    retrieval strategies) by scoring each chunk based on its rank in each list.
-    The formula used is `score = k / (rank + k)` for each chunk.
+    retrieval strategies) by scoring each chunk based on its zero-based rank in
+    each list. Each occurrence contributes `1 / (k + rank)`, so the first-ranked
+    item contributes `1 / k`.
 
     This is particularly useful when you have multiple search results (e.g., from
     different embedding models or search methods) and want to combine them into a
@@ -32,29 +32,30 @@ def reciprocal_rank_fusion(
             Defaults to 60, a common value for RRF.
 
     Returns:
-        A new list of Chunks sorted by their combined RRF score in descending
-        order (most relevant first). Each chunk appears only once in the
-        returned list.
+        A list of records containing each unique chunk's ID, chunk object, and
+        combined RRF score, sorted by descending score. Ties retain the order
+        in which chunk IDs first appeared in the ranked lists.
     """
 
     scores: dict[int, float] = {}
-    chunk_map:dict[int, Chunks] = {}
+    chunk_map: dict[int, Chunks] = {}
 
     for ranked_list in ranked_lists:
         for rank, chunk in enumerate(ranked_list):
-
             chunk_map[chunk.id] = chunk
             scores[chunk.id] = scores.get(chunk.id, 0.0) + (1.0 / (k + rank))
 
     sorted_chunks = sorted(
-        scores.keys(), 
-        key= lambda chunk_id: scores[chunk_id],
+        scores.keys(),
+        key=lambda chunk_id: scores[chunk_id],
         reverse=True,
-    )  
+    )
 
     return [
         {
-            "chunk_id":c_id,
-            "chunk": chunk_map[c_id]
-        } for c_id in sorted_chunks
+            "chunk_id": chunk_id,
+            "chunk": chunk_map[chunk_id],
+            "rrf_score": scores[chunk_id],
+        }
+        for chunk_id in sorted_chunks
     ]
