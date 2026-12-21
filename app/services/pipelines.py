@@ -67,7 +67,7 @@ def pdf_pipeline(
 
     try:
         doc = fitz.open(filepath)
-    except Exception:
+    except Exception:  # noqa: BLE001
         raise MalformedPdfError(filename)
 
     try:
@@ -92,7 +92,7 @@ def pdf_pipeline(
 
     except HTTPException:
         raise
-    except Exception:
+    except Exception:  # noqa: BLE001
         raise MalformedPdfError(filename)
     finally:
         doc.close()
@@ -135,7 +135,7 @@ def image_and_text_pipeline(filepath: Path):
             with Image.open(filepath) as img:
                 width, height = img.size
                 img.verify()
-        except Exception:
+        except Exception:  # noqa: BLE001
             raise CorruptedImageError(filepath.name)
 
         if width > settings.max_image_width or height > settings.max_image_height:
@@ -213,7 +213,7 @@ async def ingestion_pipeline(filepaths: list[Path]):
                 try:
                     await db.commit()
 
-                except Exception:
+                except SQLAlchemyError:
                     await db.rollback()
                     raise DatabaseError()
 
@@ -234,7 +234,7 @@ async def ingestion_pipeline(filepaths: list[Path]):
                 try:
                     await db.commit()
 
-                except Exception:
+                except SQLAlchemyError:
                     await db.rollback()
                     raise DatabaseError()
 
@@ -257,7 +257,7 @@ async def ingestion_pipeline(filepaths: list[Path]):
                 try:
                     await db.commit()
 
-                except Exception:
+                except SQLAlchemyError:
                     await db.rollback()
                     raise DatabaseError()
 

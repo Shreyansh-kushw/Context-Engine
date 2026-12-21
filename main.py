@@ -102,7 +102,7 @@ async def upload_file(
         db.add(new_job)
         await db.commit()
 
-    except Exception:
+    except SQLAlchemyError:
         await db.rollback()
         raise DatabaseError()
 
@@ -140,14 +140,14 @@ async def upload_file(
         try:
             await db.commit()
 
-        except Exception:
+        except SQLAlchemyError:
             await db.rollback()
 
             raise DatabaseError()
 
-        raise exc
+        raise
 
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
         # raising standard 500 error if any unknown exceptions are encountered.
         job = await db.execute(
             select(Jobs).where(Jobs.job_id==job_id)
@@ -163,7 +163,7 @@ async def upload_file(
         try:
             await db.commit()
 
-        except Exception as e:
+        except SQLAlchemyError:
             await db.rollback()
 
             raise DatabaseError()
