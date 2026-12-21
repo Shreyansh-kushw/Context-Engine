@@ -11,6 +11,7 @@ export interface UploadResponse {
 
 export interface SourceItem {
   filename: string
+  chunk_id?: number
   page?: number | null
 }
 
@@ -237,6 +238,7 @@ export async function askQuestion(
   const rawSources = Array.isArray(data.sources) ? data.sources : []
   const sources: SourceItem[] = rawSources.map((s: any) => ({
     filename: typeof s === 'string' ? s : s?.filename || 'Document',
+    chunk_id: typeof s?.chunk_id === 'number' ? s.chunk_id : undefined,
     page: s?.page ?? null,
   }))
 

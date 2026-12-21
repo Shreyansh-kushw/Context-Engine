@@ -3,7 +3,7 @@ from app.models import Chunks
 def reciprocal_rank_fusion(
     ranked_lists: list[list[Chunks]],
     k: int = 60, # constant used in the rrf formula
-) -> list[Chunks]:
+) -> list[dict]:
     
     """
     Performs Reciprocal Rank Fusion (RRF) to merge multiple ranked lists of chunks.
@@ -52,4 +52,9 @@ def reciprocal_rank_fusion(
         reverse=True,
     )  
 
-    return [chunk_map[c_id] for c_id in sorted_chunks]
+    return [
+        {
+            "chunk_id":c_id,
+            "chunk": chunk_map[c_id]
+        } for c_id in sorted_chunks
+    ]

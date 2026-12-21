@@ -4,10 +4,10 @@ from app.models import Chunks
 
 model = CrossEncoder("cross-encoder/ms-marco-MiniLM-L6-v2")
 
-def rerank(query:str, fused_chunks: list[Chunks]) -> list[Chunks]:
+def rerank(query:str, fused_chunks: list[dict]) -> list[dict]:
     """Takes in the list of fused chunks and reranks them using the cross encoder model"""
 
-    pairs = [[query, chunk.chunk_text] for chunk in fused_chunks[:20]]
+    pairs = [[query, chunk["chunk"].chunk_text] for chunk in fused_chunks[:20]]
     scores = model.predict(pairs)
 
     # sorting the chunks based on their scores
