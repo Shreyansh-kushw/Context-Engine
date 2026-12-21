@@ -104,13 +104,15 @@ def pdf_pipeline(
     batching = True if page_count > 10 else False
 
     if batching:  # batching logic
+        total_size=0
         final_chunks = []
         for start in range(1, page_count + 1, 10):
             end = min(start + 9, page_count)
             print(f"Processing pages: {start}-{end}")
 
             result = converter.convert(filepath, page_range=(start, end))
-            if (size := len(result.document.export_to_markdown().encode("utf-8"))) > settings.max_extracted_text_bytes:
+            total_size += len(result.document.export_to_markdown().encode("utf-8"))
+            if total_size > settings.max_extracted_text_bytes:
                 raise FileContentTooLargeError(filename, size)
             chunks = generate_chunks(dl_doc=result.document)
             final_chunks.extend(chunks)

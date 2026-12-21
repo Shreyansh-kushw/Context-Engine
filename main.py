@@ -103,10 +103,10 @@ async def upload_file(
 
     except Exception as e:
         await db.rollback()
-
         raise DatabaseError()
 
     total_request_bytes= 0
+    staged_files = []
     for index, file in enumerate(files):
         try:
             filename = file.filename
@@ -118,7 +118,10 @@ async def upload_file(
             if total_request_bytes > MAX_REQUEST_BYTES:
                 if filepath.exists():
                     filepath.unlink()
+
                 raise BatchTooLargeError(MAX_REQUEST_BYTES)
+            
+            staged_files.append(filepath)
 
             background_tasks.add_task(ingestion_pipeline, filename, filepath, job_id, index)
 
