@@ -81,12 +81,12 @@ def validate_batch_size(total_bytes: int) -> None:
         raise BatchTooLargeError(MAX_REQUEST_BYTES)
 
 
-async def validate_upload(file, filename: str, destination):
+async def validate_upload(file, filename, filepath):
     total_bytes = 0
-    destination = Path(destination).resolve()
+    filepath = Path(filepath).resolve()
 
     try:
-        async with aiofiles.open(destination, "wb") as output:
+        async with aiofiles.open(filepath, "wb") as output:
             while True:
                 chunk = await file.read(CHUNK_SIZE)
                 if not chunk:
@@ -95,34 +95,34 @@ async def validate_upload(file, filename: str, destination):
                 total_bytes += len(chunk)
 
                 if total_bytes > MAX_FILE_BYTES:
-                    raise FileTooLargeError(filename, MAX_FILE_BYTES)
+                    raise FileTooLargeError(filepath.name, MAX_FILE_BYTES)
 
                 await output.write(chunk)
     except Exception:
-        if destination.exists():
-            destination.unlink()
+        if filepath.exists():
+            filepath.unlink()
         raise
 
     if total_bytes == 0:
-        if destination.exists():
-            destination.unlink()
-        raise EmptyFileError(filename)
+        if filepath.exists():
+            filepath.unlink()
+        raise EmptyFileError(filepath.name)
 
-    suffix = destination.suffix.lower()
+    suffix = filepath.suffix.lower()
     if suffix not in ALLOWED_MIME:
-        if destination.exists():
-            destination.unlink()
-        raise UnsupportedExtensionError(filename)
+        if filepath.exists():
+            filepath.unlink()
+        raise UnsupportedExtensionError(filepath.name)
 
-    mime = _detect_mime(destination)
+    mime = _detect_mime(filepath)
     expected_mime = ALLOWED_MIME[suffix]
     if mime not in ALLOWED_MIME.values():
-        if destination.exists():
-            destination.unlink()
-        raise UnsupportedMimeError(filename, mime)
+        if filepath.exists():
+            filepath.unlink()
+        raise UnsupportedMimeError(filepath.name, mime)
     if mime != expected_mime:
-        if destination.exists():
-            destination.unlink()
-        raise MimeMismatchError(filename, suffix, mime)
+        if filepath.exists():
+            filepath.unlink()
+        raise MimeMismatchError(filepath.name, suffix, mime)
 
     return total_bytes

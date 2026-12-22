@@ -109,9 +109,10 @@ async def upload_file(
     total_request_bytes= 0
     staged_files = []
     try:
-        for index, file in enumerate(files):
-            filename = file.filename
-            filepath = UPLOAD_DIR / f"{job_id}{index + 1}{Path(file.filename).suffix}"
+        for file in files:
+            filename = Path(file.filename).name
+            filepath = UPLOAD_DIR / job_id / filename
+            filepath.parent.mkdir(parents=True, exist_ok=True)
             file_bytes = await validate_upload(file, filename, filepath)
 
             total_request_bytes += file_bytes

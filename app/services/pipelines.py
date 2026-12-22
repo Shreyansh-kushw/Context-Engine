@@ -168,7 +168,7 @@ async def ingestion_pipeline(filepaths: list[Path]):
 
     for filepath in filepaths:
         filename = filepath.name
-        job_id = filepath.name[:43]
+        job_id = filepath.parent.name
 
         try:
             # getting the filename and filetype
