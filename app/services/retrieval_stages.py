@@ -1,4 +1,4 @@
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import load_only
 
@@ -12,6 +12,9 @@ KEYWORD_CANDIDATE_LIMIT = 20
 async def retrieve_vector(
     query_embedding: list[float], job_id: str, db: AsyncSession
 ) -> list[Chunks]:
+    await db.execute(text("SET LOCAL hnsw.ef_search = 100"))
+    await db.execute(text("SET LOCAL hnsw.iterative_scan = 'strict_order'"))
+
     distance = Chunks.embedding.cosine_distance(query_embedding)
     result = await db.execute(
         select(Chunks)

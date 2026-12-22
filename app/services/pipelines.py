@@ -111,7 +111,9 @@ def pdf_pipeline(
             result = converter.convert(filepath, page_range=(start, end))
             total_size += len(result.document.export_to_markdown().encode("utf-8"))
             if total_size > settings.max_extracted_text_bytes:
-                raise FileContentTooLargeError(filename, total_size)
+                raise FileContentTooLargeError(
+                    filename, settings.max_extracted_text_bytes
+                )
             chunks = generate_chunks(dl_doc=result.document)
             final_chunks.extend(chunks)
 
@@ -119,8 +121,8 @@ def pdf_pipeline(
 
     result = converter.convert(filepath)
 
-    if (size := len(result.document.export_to_markdown().encode("utf-8"))) > settings.max_extracted_text_bytes:
-        raise FileContentTooLargeError(filename, size)
+    if len(result.document.export_to_markdown().encode("utf-8")) > settings.max_extracted_text_bytes:
+        raise FileContentTooLargeError(filename, settings.max_extracted_text_bytes)
 
     return generate_chunks(dl_doc=result.document)
 
@@ -155,8 +157,10 @@ def image_and_text_pipeline(filepath: Path):
             raise CorruptedImageError(filepath.name)
         raise
 
-    if (size := len(result.document.export_to_markdown().encode("utf-8"))) > settings.max_extracted_text_bytes:
-        raise FileContentTooLargeError(filepath.name, size)
+    if len(result.document.export_to_markdown().encode("utf-8")) > settings.max_extracted_text_bytes:
+        raise FileContentTooLargeError(
+            filepath.name, settings.max_extracted_text_bytes
+        )
 
     return generate_chunks(dl_doc=result.document)
 
@@ -169,7 +173,7 @@ async def ingestion_pipeline(filepaths: list[Path]):
 
     for filepath in filepaths:
         filename = filepath.name
-        job_id = filepath.parent.name
+        job_id = filepath.parents[1].name
 
         try:
             # getting the filename and filetype

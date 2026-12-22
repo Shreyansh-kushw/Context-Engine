@@ -1,4 +1,5 @@
 import secrets
+import shutil
 from pathlib import Path
 from typing import Annotated
 
@@ -64,12 +65,47 @@ async def limit_request_size(request: Request, call_next):
     if request.method == "POST":
         content_length = request.headers.get("content-length")
 
+        if content_length and (
+            not content_length.isascii()
+            or not content_length.isdigit()
+        ):
+            return JSONResponse(
+                status_code=400,
+                content={"detail": "Invalid Content-Length header."},
+            )
+
         if content_length and int(content_length) > MAX_REQUEST_BYTES:
             error = RequestTooLargeError(MAX_REQUEST_BYTES)
             return JSONResponse(
                 status_code=error.status_code,
                 content={"detail": error.detail},
             )
+
+        receive = request._receive
+        messages = []
+        total_bytes = 0
+
+        while True:
+            message = await receive()
+            messages.append(message)
+            total_bytes += len(message.get("body", b""))
+
+            if total_bytes > MAX_REQUEST_BYTES:
+                error = RequestTooLargeError(MAX_REQUEST_BYTES)
+                return JSONResponse(
+                    status_code=error.status_code,
+                    content={"detail": error.detail},
+                )
+
+            if message["type"] == "http.disconnect" or not message.get("more_body", False):
+                break
+
+        async def replay_body():
+            if messages:
+                return messages.pop(0)
+            return await receive()
+
+        request._receive = replay_body
 
     return await call_next(request)
 
@@ -106,12 +142,14 @@ async def upload_file(
         await db.rollback()
         raise DatabaseError()
 
-    total_request_bytes= 0
+    total_request_bytes = 0
     staged_files = []
+    filename = "upload"
+    filepath = None
     try:
-        for file in files:
-            filename = Path(file.filename).name
-            filepath = UPLOAD_DIR / job_id / filename
+        for index, file in enumerate(files):
+            filename = Path(file.filename or "upload").name or "upload"
+            filepath = UPLOAD_DIR / job_id / str(index) / filename
             filepath.parent.mkdir(parents=True, exist_ok=True)
             file_bytes = await validate_upload(file, filename, filepath)
 
@@ -126,10 +164,12 @@ async def upload_file(
             staged_files.append(filepath)
 
     except HTTPException as exc:
+        shutil.rmtree(UPLOAD_DIR / job_id, ignore_errors=True)
 
-        job = await db.execute(
+        result = await db.execute(
             select(Jobs).where(Jobs.job_id==job_id)
-        ).scalars().first()
+        )
+        job = result.scalars().first()
 
         failures = list(job.failed_files or [])
         if isinstance(job.failed_files, dict):
@@ -150,9 +190,12 @@ async def upload_file(
 
     except Exception as e:  # noqa: BLE001
         # raising standard 500 error if any unknown exceptions are encountered.
-        job = await db.execute(
+        shutil.rmtree(UPLOAD_DIR / job_id, ignore_errors=True)
+
+        result = await db.execute(
             select(Jobs).where(Jobs.job_id==job_id)
-        ).scalars().first()
+        )
+        job = result.scalars().first()
 
         failures = list(job.failed_files or [])
         if isinstance(job.failed_files, dict):

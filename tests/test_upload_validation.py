@@ -1,8 +1,10 @@
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from PIL import Image
 
+from app.services import pipelines
 from app.services.pipelines import image_and_text_pipeline, pdf_pipeline
 from app.utils.errors import (
     BatchTooLargeError,
@@ -95,3 +97,58 @@ def test_malformed_image(tmp_path: Path):
 
     with pytest.raises(CorruptedImageError):
         image_and_text_pipeline(malformed)
+
+
+@pytest.mark.parametrize(
+    ("file_type", "page_count", "markdown"),
+    [
+        ("pdf", 1, "x" * 11),
+        ("pdf", 11, "x" * 6),
+        ("txt", None, "x" * 11),
+    ],
+)
+def test_extracted_text_error_reports_configured_limit(
+    tmp_path: Path, monkeypatch, file_type, page_count, markdown
+):
+    monkeypatch.setattr(pipelines.settings, "max_extracted_text_bytes", 10)
+
+    class FakePdf:
+        needs_pass = False
+
+        def __init__(self):
+            self.metadata = {}
+            self.page_count = page_count
+
+        def __getitem__(self, index):
+            return object()
+
+        def close(self):
+            pass
+
+    result_document = SimpleNamespace(export_to_markdown=lambda: markdown)
+    converter = SimpleNamespace(
+        convert=lambda *args, **kwargs: SimpleNamespace(document=result_document)
+    )
+    monkeypatch.setattr(pipelines, "DocumentConverter", lambda **kwargs: converter)
+    monkeypatch.setattr(pipelines, "generate_chunks", lambda **kwargs: [])
+
+    if file_type == "pdf":
+        monkeypatch.setattr(pipelines.fitz, "open", lambda _: FakePdf())
+        monkeypatch.setattr(
+            pipelines,
+            "PdfPipelineOptions",
+            lambda: SimpleNamespace(do_ocr=False, ocr_options=None),
+        )
+        monkeypatch.setattr(pipelines, "EasyOcrOptions", lambda: object())
+        monkeypatch.setattr(pipelines, "PdfFormatOption", lambda **kwargs: object())
+        filepath = tmp_path / "document.pdf"
+        process = lambda: pdf_pipeline(filepath, filepath.name)
+    else:
+        filepath = tmp_path / "document.txt"
+        filepath.write_text("content")
+        process = lambda: image_and_text_pipeline(filepath)
+
+    with pytest.raises(pipelines.FileContentTooLargeError) as error:
+        process()
+
+    assert error.value.detail["message"].endswith("10 byte limit.")

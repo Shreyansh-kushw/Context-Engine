@@ -25,7 +25,11 @@ export async function POST(request: NextRequest) {
       body: backendForm,
     }, token)
 
-    const result = NextResponse.json(await response.json(), { status: response.status })
+    const contentType = response.headers.get('content-type') || ''
+    const resultBody = contentType.includes('application/json')
+      ? await response.json()
+      : await response.text()
+    const result = NextResponse.json(resultBody, { status: response.status })
     if (shouldSetCookie) {
       const secure = process.env.NODE_ENV === 'production'
       result.cookies.set(OWNER_TOKEN_COOKIE, token, {

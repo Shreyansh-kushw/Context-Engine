@@ -6,6 +6,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from tenacity import RetryError
 
 from app.services import pipelines
+from app.services.retrieval_stages import retrieve_vector
 from app.utils.errors import DatabaseError, ProviderError
 
 
@@ -78,3 +79,16 @@ async def test_retrieval_database_errors_do_not_expose_exception_details(monkeyp
         "code": "DATABASE_ERROR",
         "message": "A database operation failed.",
     }
+
+
+@pytest.mark.asyncio
+async def test_vector_retrieval_enables_iterative_hnsw_scan():
+    db = AsyncMock()
+    db.execute.side_effect = [Mock(), Mock(), EmptyResult()]
+
+    await retrieve_vector([0.0] * 768, "job-1", db)
+
+    assert "hnsw.ef_search = 100" in str(db.execute.call_args_list[0].args[0])
+    assert "hnsw.iterative_scan" in str(db.execute.call_args_list[1].args[0])
+    assert "strict_order" in str(db.execute.call_args_list[1].args[0])
+    assert "chunks.job_id" in str(db.execute.call_args_list[2].args[0])
