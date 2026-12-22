@@ -1,0 +1,5 @@
+Personal protective equipment (PPE) par levels for central safety locker SL-01 differentiate strictly between standard 4-mil nitrile gloves (light biological and dry-part handling) and heavy-duty 6-mil powder-free nitrile gloves (chemical splash and solvent rinses). Minimum par levels hold 12 boxes per size (S, M, L, XL) for 4-mil gloves and 8 boxes per size for 6-mil gloves.
+
+Respiratory protection inventory tracks NIOSH-approved N95 particulate respirators (model N95-3M-8210, 180 units on hand, par level 100) and dual-cartridge organic vapor/acid gas cartridges (part OV-AG-6003, 28 sealed pairs on hand, par level 16). All current OV-AG-6003 cartridge packages carry an expiration date of 2027-03-31 and must be rotated using first-expired, first-out (FEFO) shelving.
+
+Annual quantitative respirator fit testing is required for every staff member wearing tight-fitting half-face elastomeric masks. Chemical splash goggles with indirect venting are stocked in bin P-06 (24 pairs). The sizing matrix does not track specialized arc-flash suits, which are assigned individually to licensed electricians by Facilities.

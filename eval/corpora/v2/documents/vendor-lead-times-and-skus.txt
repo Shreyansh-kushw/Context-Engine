@@ -1,0 +1,5 @@
+Preferred vendor master table VMT-2026 lists approved lead times, minimum order quantities (MOQ), and payment terms for key laboratory suppliers. Helios Labs supplies specialty optical cuvettes and UV lamps (SKU prefix HL-OPT), carrying an MOQ of 2 units, a typical lead time of 3 weeks, and standard Net-30 terms. Kestrel Valve Co supplies precision brass relief valves and CF flange hardware (SKU prefix KV-VAC) with a 6-week lead time and MOQ of 5 pieces.
+
+Nordic Cryo fabricates vacuum-jacketed liquid nitrogen dewars and replacement neck plugs (SKU prefix NC-CRY) with an extended lead time of 14 weeks due to custom heliarc welding and helium leak qualification. Orders from Nordic Cryo require 30% deposit at PO issuance with the balance due Net-30 after dock acceptance. Freight insurance is included FOB destination for domestic North Mesa deliveries.
+
+Emergency expedited air-freight from Helios Labs compresses lead time from 3 weeks to 5 business days at an added shipping surcharge quoted per order. The master table lists standard vendor performance metrics but does not include current-year on-time delivery percentages or historical supplier defect rates.

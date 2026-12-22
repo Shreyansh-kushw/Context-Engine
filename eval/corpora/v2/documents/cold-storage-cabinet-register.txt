@@ -1,0 +1,5 @@
+The North Mesa cold-storage room maintains several refrigerators and freezers using structured alphanumeric tags. Cold cabinet CL-88-NV sits in Vault Row C on shelf 4 and operates at a constant +4°C for chilled buffer stocks and enzyme prep kits. Adjacent unit CL-88-NW sits in Vault Row C on shelf 5 and is a -20°C chest freezer reserved for DNA extractions and archived sediment slurries.
+
+Ultra-low temperature freezer UL-02-VA stands along the east wall beside power outlet P-14 and holds biological reference strains at -80°C on backup generator circuit DG-MESA-01. All cold units transmit continuous thermistor telemetry every 2 minutes to dashboard CRRC-COLD-01, triggering a local buzzer and email alert if temperature deviates by more than ±2°C (or ±5°C for UL-02-VA) for 15 minutes.
+
+Technicians perform morning clipboard verification checks at 08:00 local time and record observed readings rather than adjusting dial thermostats unless a fault is verified. Cabinet CL-88-NV uses blue sample racks, whereas CL-88-NW uses frost-resistant white polycarbonate boxes. The register does not list expiration dates for individual researcher tubes stored inside the racks.

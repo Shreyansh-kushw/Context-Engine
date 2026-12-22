@@ -1,0 +1,5 @@
+The Q3 2026 chemical reagent inventory for Chemistry Wing storeroom S-110 tracks high-purity solvents and regulated acids by CAS number and minimum reorder par level. ACS-grade acetone (CAS 67-64-1) showed 28 liters on hand against a reorder point of 12 liters, stored inside flammable-liquids cabinet FL-01. Anhydrous ethanol 200-proof (CAS 64-17-5) stood at 16 liters with a reorder threshold of 10 liters and batch expiry 2028-02-28.
+
+Hydrofluoric acid 48% (internal code HF-100, CAS 7664-39-3) requires locked secondary containment inside corrosive cabinet AC-2 with calcium gluconate gel stocked within 3 meters of the door. Inventory verified four sealed 500 mL HDPE bottles (2.0 L total) on 2026-09-25, with lot expiration dated 2027-08-31. Only personnel approved by the Chemical Hygiene Officer may check out HF-100.
+
+Two bottles of sodium thiosulfate pentahydrate were flagged for disposal because their seals appeared cracked and moisture-clumped. Hazardous waste pickups occur biweekly on alternate Thursdays through vendor EcoDispose. The Q3 inventory sheet lists on-hand quantities and par levels only and does not disclose unit pricing per liter.

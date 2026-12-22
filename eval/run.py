@@ -21,9 +21,9 @@ from app.services.retrieval_stages import (
 from app.utils.retrieval_utils import reciprocal_rank_fusion
 
 ROOT = Path(__file__).resolve().parents[1]
-FIXTURE_DIR = ROOT / "eval" / "corpora" / "v1"
+FIXTURE_DIR = ROOT / "eval" / "corpora" / "v2"
 RESULT_DIR = ROOT / "eval" / "results"
-JOB_ID = "eval-corpus-v1"
+JOB_ID = "eval-corpus-v2"
 RERANK_LIMIT = 20
 RESULT_LIMIT = 5
 RRF_K = 60
@@ -221,7 +221,7 @@ async def main():
 
 	report = {
 		"run_at_utc": datetime.now(UTC).isoformat(),
-		"corpus_version": "v1",
+		"corpus_version": "v2",
 		"corpus_chunk_count": len(corpus),
 		"question_count": len(questions),
 		"settings": {
@@ -250,7 +250,7 @@ async def main():
 	}
 
 	RESULT_DIR.mkdir(parents=True, exist_ok=True)
-	output_path = RESULT_DIR / "v1-latest.json"
+	output_path = RESULT_DIR / "v2-latest.json"
 	output_path.write_text(json.dumps(report, indent=2) + "\n")
 	print(f"Wrote evaluation report: {output_path.relative_to(ROOT)}")
 	print(json.dumps(report["metrics"], indent=2))

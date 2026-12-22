@@ -1,0 +1,5 @@
+Shipping manifest SHP-2026-318 documents an inbound cold-chain delivery of certified carbon-13 and deuterium reference standards from Nordic Isotope AB to Harbor Marine Lab. Packaged inside an insulated EPS crate containing 12.5 kilograms of dry ice (UN 1845, Class 9 miscellaneous hazard), the shipment moved via specialty courier PolarFreight under airway bill PF-9084412.
+
+The parcel departed Stockholm on 2026-10-04 and entered a customs documentation hold at Anchorage, Alaska lasting 18 hours while the consignee clarified the harmonized tariff code for non-radioactive stable isotope ampoules. Courier telemetry confirmed internal crate temperature stayed below -62°C throughout the delay, well inside the -20°C specification.
+
+Delivery reached Harbor Marine Lab receiving dock on 2026-10-07 at 11:15 local time with 4.1 kilograms of residual dry ice remaining. All six borosilicate ampoules arrived intact with unbroken tamper-evident foil seals. Receiving staff transferred the standards immediately into Harbor Marine Lab receiving cooler HL-F02 (-20°C), not to North Mesa cabinet CL-88-NW.

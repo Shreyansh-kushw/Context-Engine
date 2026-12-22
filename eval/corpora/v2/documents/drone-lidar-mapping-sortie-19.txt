@@ -1,0 +1,5 @@
+Uncrewed aerial vehicle UAV-MAP-04 flew lidar mapping sortie 19 over the east ridge landslide scarp on 2026-08-29 under clear calm skies (wind under 4 m/s). Flying at a constant 120 meters above ground level (AGL) with 65% lateral swath overlap, the Riegl miniVUX sensor captured an average ground return density of 42 points per square meter. Total mapped corridor area reached 11.4 square kilometers.
+
+Two hot-swap lithium-polymer battery flights were executed, requiring pack replacement after 24 minutes of airborne endurance to maintain the mandatory 25% reserve margin. Ground-control targets (GCP-01 through GCP-08) were surveyed with dual-frequency RTK GNSS achieving horizontal precision of 1.8 cm and vertical precision of 2.6 cm. Flight logs were uploaded to bucket crrc-raw-sensor under prefix `lidar/sortie-19/`.
+
+Initial point-cloud classification separated bare-earth returns from shrub canopy using automated progressive tin densification. The sortie report does not include calculated landslide volume displacement between 2025 and 2026, because difference-DEM subtraction is awaiting completion of the control-point registration audit.

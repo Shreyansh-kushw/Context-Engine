@@ -1,0 +1,5 @@
+The microfabrication cleanroom annex operates at ISO Class 6 cleanliness maintained by a dedicated air handling unit (AHU-CR-01). Supply air delivers 48 air changes per hour through terminal ceiling HEPA filters rated to capture 99.97% of 0.3-micron particles. Positive room pressure is held at +15 Pa relative to the gowning airlock and +30 Pa relative to the outer corridor.
+
+HEPA terminal filters are replaced every 24 months or whenever differential pressure across any filter bank exceeds 250 Pa, whichever occurs first. Upstream MERV-11 pre-filters undergo replacement every 60 days regardless of visual dust loading. Filter swap work requires a minimum 4-hour particle purge cycle followed by laser airborne particle count verification before wafer processing resumes.
+
+The last full ISO Class 6 recertification passed on 2026-05-12 with 0.5-micron particle counts averaging 18,400 particles per cubic meter, well under the 35,200 limit. Next scheduled recertification is 2027-05-12. This schedule covers cleanroom annex AHU-CR-01 only and does not apply to general office HVAC units or BSL-2 exhaust stacks.

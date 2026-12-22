@@ -1,0 +1,5 @@
+High winds peaking at 96 km/h struck the North Mesa electrical corridor on 2026-09-03, tripping recloser breaker RC-03 at 04:18 local time. Line crews dispatched at daybreak located a cracked porcelain pin insulator on Feeder 3 near utility pole PL-882. Wind loading had also tilted pole PL-882 approximately 7 degrees eastward from vertical in saturated clay soil.
+
+Emergency switching isolated the damaged span and restored critical laboratory buildings via a temporary overhead jumper bypass at 14:40 local time. Diesel generator DG-MESA-01 carried the station's cold-storage and server load automatically throughout the 10-hour-22-minute utility interruption with zero spoiled freezer trays. Crews braced pole PL-882 with twin guy wires rated to 18 kN tension.
+
+Permanent replacement of pole PL-882 and upgraded composite polymer insulators on Feeder 3 are scheduled for completion by 2026-10-15 under work order WO-ELC-912. The storm assessment contains no dollar-cost repair estimate and does not confirm whether lightning arresters on neighboring Feeder 2 suffered surge degradation.

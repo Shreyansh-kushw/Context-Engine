@@ -1,0 +1,5 @@
+High-speed centrifuge bay B-209 houses two fixed-angle aluminum rotors: JA-25.50 and JA-20. Rotor JA-25.50 is rated to a maximum speed of 25,000 RPM (75,600 × g) using 50 mL polycarbonate tubes, while JA-20 is capped at 20,000 RPM (48,384 × g). Both rotors require strict pairwise tube balancing within 0.05 grams before lid lock engagement.
+
+Manufacturer derating rules impose a lifetime cycle limit of 1,500 runs at speeds above 18,000 RPM on JA-25.50, or 7 years from manufacture date, whichever comes first. As of 2026-11-01, unit serial SN-2550-884 logged 1,246 qualifying runs in the benchtop usage ledger. Anodized bore inspections take place every 250 runs to detect pitting caused by chloride-rich buffers.
+
+O-ring seals on both rotor lids must be lightly wiped with silicone grease after every autoclave cycle and replaced at any sign of cracking or flattening. Operators discovering corrosion inside a tube cavity must immediately tag the rotor out of service and notify Facilities Engineering. The service manual does not authorize custom 3D-printed tube adapters or non-OEM lid latches.

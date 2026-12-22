@@ -1,0 +1,5 @@
+Catalog record QX-71-BR-9004 logs a dense dark basalt fragment collected at Ridge Site 8 on 2026-08-03 by field geologist M. Okafor. It is housed in dry geological archive tray B-12 inside cabinet G-04. Record QX-71-BR-9005 logs a second basalt fragment from Ridge Site 8 collected one day later on 2026-08-04 and stored in adjacent tray B-13; staff must keep the 9004 and 9005 suffixes distinct on checkout slips.
+
+A third similarly prefixed sample, QX-71-GS-9004, represents a greenstone schist cobble rather than basalt, collected from Ridge Site 8 gully margin on 2026-08-03 and assigned to tray C-04. Notice that both QX-71-BR-9004 and QX-71-GS-9004 share the same collection date and trailing four digits, differing only in the two-letter lithology code (BR vs GS) and storage tray.
+
+The Ridge Site 8 specimen catalog records rock classification, collection date, collector name, provenance coordinates, and physical storage tray. It intentionally omits laboratory mechanical measurements such as compressive strength, tensile strength, or modulus of elasticity; those properties belong exclusively in certified geotechnical assay reports.

@@ -1,0 +1,5 @@
+Research survey vessel Tern-4 departed from the East Pier on 2026-05-14 at 06:45 local time for a planned six-day coastal bathymetric mapping assignment. The crew of five operated multibeam sonar transects along the outer shelf between 15 m and 85 m depth before returning to the East Pier on 2026-05-20. Weather remained favorable with swells under 1.5 meters on days one through four.
+
+During the Tern-4 voyage, bridge officers monitored VHF radio channel 16 continuously for maritime distress and emergency traffic. Routine deck-to-mapping-team position updates and tow-fish depth checks used VHF channel 72 to keep operational chatter off the emergency channel. Shore check-in calls occurred daily at 08:00 and 18:00 local time.
+
+On 2026-05-19 during the return passage, the engine control panel displayed a brief high-temperature warning lasting approximately four minutes before clearing on its own. The captain logged the exact timestamp (14:22 local) and slowed to 7 knots as a precaution until docking. Crucially, the Tern-4 log contains no mechanical diagnosis, confirms no coolant leak, and does not identify what caused the temporary warning.

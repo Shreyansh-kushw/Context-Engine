@@ -1,0 +1,5 @@
+Fiscal Year 2026 energy auditing across North Mesa Station and Harbor Marine Lab recorded total electricity consumption of 1,420 MWh, a 4.1% reduction compared with FY25 despite expanding GPU compute capacity. Rooftop photovoltaic arrays generated 403 MWh, offsetting 28.4% of total consortium electrical demand. Peak monthly grid draw occurred in January 2026 due to electric resistance heating during sub-zero cold snaps.
+
+Central chilled-water plant upgrades improved chiller coefficient of performance (COP) from 3.4 to 4.1, cutting summer cooling electricity by 62 MWh. Closed-loop greenhouse condensate and rainwater recapture systems collected 310,000 liters of non-potable water during FY26 for irrigation and cooling-tower make-up. LED lighting retrofits completed in the Chemistry Wing replaced 480 fluorescent fixtures.
+
+The board endorsed a formal FY27 sustainability target reducing energy intensity per active laboratory square meter by 12% relative to the FY24 baseline. Feasibility studies for a 600 kWh lithium-iron-phosphate battery bank are underway, though the audit report contains no capital budget approval or vendor selection for battery storage.

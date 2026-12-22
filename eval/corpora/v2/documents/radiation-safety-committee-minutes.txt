@@ -1,0 +1,5 @@
+The Radiation Safety Committee (RSC) convened its Q4 2026 quarterly session on 2026-10-15 with six of seven voting members present, exceeding the required quorum of five members. Members reviewed personal optically stimulated luminescence (OSL) badge dosimeter reports for Q3 2026; all 19 monitored researchers recorded deep-dose readings below 0.25 mSv, well under the annual institutional ALARA investigation threshold of 5.0 mSv.
+
+Sealed calibration source CS-137-04 (activity 185 kBq cesium-137, used to verify Geiger-Muller survey meters) passed its July 2026 wipe test with zero removable contamination detected. The committee confirmed its next mandatory semi-annual leak test is due on 2027-01-10. Dosimeter badges must be exchanged on a quarterly schedule by the fifth business day of January, April, July, and October.
+
+A proposal to acquire a portable X-ray fluorescence (pXRF) analyzer for field geology surveys was tabled pending vendor shielding documentation and operator training syllabus review. The committee did not vote on final purchase authorization during the October 15 meeting.

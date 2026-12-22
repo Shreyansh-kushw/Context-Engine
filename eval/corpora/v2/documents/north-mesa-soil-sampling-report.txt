@@ -1,0 +1,5 @@
+Pedology teams collected composite topsoil cores (0–20 cm depth) across six permanent monitoring plots labeled NM-P1 through NM-P6 on the North Mesa plateau between 2026-06-01 and 2026-06-05. Laboratory pH measured in 1:1 soil-water slurries ranged from slightly acidic 5.8 at plot NM-P2 to near-neutral 6.7 at plot NM-P5. Mean dry bulk density across all six plots equaled 1.32 g/cm³.
+
+In-situ dielectric soil moisture probe MP-09 installed at plot NM-P4 displayed erratic overnight spikes exceeding 100% volumetric water content despite dry weather. Technicians inspected the cable jacket for rodent bites and found no visible cuts, then flagged MP-09 data from 2026-06-03 onward as suspect. A replacement probe was ordered under ticket EQ-774.
+
+Air-dried archived subsamples weighing 250 grams each were sealed in polyethylene jars and transferred to ambient soil vault shelf S-09. The report contains no organic-carbon loss-on-ignition percentages or heavy-metal trace analyses, which remain unscheduled.

@@ -1,0 +1,5 @@
+Temporary alpine camp GC-ALPHA was established on the upper icefield at 3,120 meters elevation from 2026-08-12 through 2026-08-24 to support radar ice-thickness profiling. On 2026-08-17, a rapid frontal passage brought sustained winds of 78 km/h with peak anemometer gusts hitting 112 km/h at 03:40 local time. Minimum air temperature dipped to -19.4°C on the night of 2026-08-19.
+
+Zero-visibility spindrift and rotor turbulence forced postponement of the scheduled 2026-08-18 helicopter resupply flight from North Mesa Station. Field teams maintained 12-hour radio check-ins over Iridium satellite phone and secured solar tripods with double ice screws. Normal aerial flight operations resumed on 2026-08-20 once ceiling height cleared 4,000 meters.
+
+Camp generators consumed 95 liters of winterized white gas during the storm holdover, leaving a 30-liter reserve margin prior to extraction. Although radar lines totaled 46 linear kilometers, the weather log does not report derived ice-thickness values or bedrock elevation profiles, which are processed separately by the glaciology group.
