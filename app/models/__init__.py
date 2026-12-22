@@ -40,16 +40,16 @@ class Chunks(Base):
         nullable=True,
     )
 
-    # creating the GIN index on the TSVECTOR column
     __table_args__ = (
         Index("ix_chunks_tsv", "chunk_tsv", postgresql_using="gin"),
+        Index(
+            "ix_chunks_embedding_hnsw",
+            "embedding",
+            postgresql_using="hnsw",
+            postgresql_with={"m": 16, "ef_construction": 64},
+            postgresql_ops={"embedding": "vector_cosine_ops"},
+        ),
     )
-
-    """
-    Think of tsvector as pgvector but for normal text,
-    and GIN as HNSW indexing for vector search, made to make searching queries 
-    faster and more efficient.
-    """
 
 
 class Jobs(Base):
