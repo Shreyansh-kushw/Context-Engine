@@ -1,5 +1,6 @@
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import load_only
 
 from app.models import Chunks
 
@@ -18,6 +19,7 @@ async def retrieve_vector(
         .where(distance < VECTOR_DISTANCE_THRESHOLD)
         .order_by(distance)
         .limit(VECTOR_CANDIDATE_LIMIT)
+        .options(load_only(Chunks.id, Chunks.source_filename, Chunks.chunk_text))
     )
     return list(result.scalars().all())
 
