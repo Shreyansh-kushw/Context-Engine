@@ -225,6 +225,41 @@ npm run dev
 
 For local development, create a root `.env` containing `DATABASE_URL`, `DATABASE_URL_ALEMBIC`, `GROQ_API_KEY`, `GROQ_MODEL`, and `API_KEY`. Use `localhost` as the database hostname in the local database URLs. Create `frontend/.env.local` with `BACKEND_API_URL=http://localhost:8000` and `BACKEND_API_KEY` set to the same value as `API_KEY`. The local PostgreSQL database must have the `vector` extension enabled before running migrations.
 
+### Retrieval Ablation
+
+With the local PostgreSQL/pgvector database available, migrations applied, and the embedding and reranker models available to SentenceTransformers, reproduce the fixed v1 retrieval ablation from the repository root:
+
+```bash
+docker compose up -d db
+uv run alembic upgrade head
+uv run python -m eval.run
+```
+
+The runner seeds only the dedicated `eval-corpus-v1` job, measures vector-only, keyword-only, vector-first union, RRF, and reranked rankings, then writes measured results to `eval/results/v1-latest.json`. Recall@5 and MRR cover answerable questions; weak-evidence and unanswerable cases remain in per-question output for manual review. Answer and citation review fields are deliberately left pending because this runner does not generate or manually score answers. Do not treat this fixed synthetic corpus as representative of production retrieval.
+
+Run recorded on 2026-12-22 against 36 synthetic chunks and 20 questions (16 answerable). Metrics are means across the answerable questions; latency is mean milliseconds per question on this local run.
+
+| Variant | Recall@5 | MRR |
+|---|---:|---:|
+| Vector-only | 0.96875 | 0.93750 |
+| Keyword-only | 0.28125 | 0.31250 |
+| Vector-first deduplicated union (pre-RRF) | 0.96875 | 0.93750 |
+| RRF over the same vector and keyword candidates | 0.96875 | 0.96875 |
+| Vector-first union with reranking | 1.00000 | 0.96875 |
+| RRF with reranking | 1.00000 | 0.96875 |
+
+| Stage | Mean latency (ms/question) |
+|---|---:|
+| Query embedding | 36.41 |
+| Vector search | 826.87 |
+| Keyword search | 121.25 |
+| Vector-first union construction | 0.02 |
+| RRF | 0.03 |
+| Rerank vector-first union | 213.13 |
+| Rerank RRF candidates | 216.64 |
+
+These are measurements from one small synthetic set and one local run, not evidence of production quality or general performance. Manual answer, citation, and abstention review remains pending; no generation-quality claim is made.
+
 ### Limits and Failure Behavior
 
 - Up to 10 files per upload; each file is limited to 25 MiB and the total request to 100 MiB.

@@ -11,7 +11,7 @@ from docling.datamodel.pipeline_options import (
 from docling.document_converter import DocumentConverter, PdfFormatOption
 from fastapi import HTTPException
 from PIL import Image
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 from tenacity import RetryError
@@ -22,6 +22,7 @@ from app.services import embedder
 from app.services.chunker import chunker, generate_chunks
 from app.services.llm_service import NO_EVIDENCE_ANSWER, generate_response
 from app.services.reranker_service import rerank
+from app.services.retrieval_stages import retrieve_keyword, retrieve_vector
 from app.utils.config import settings
 from app.utils.errors import (
     CorruptedImageError,
@@ -283,30 +284,12 @@ async def retrieval_pipeline(query: str, job_id: str, db: AsyncSession):
         if not job_exists:
             raise JobNotFoundByIdError()
 
-        vector_search = await db.execute(
-            select(Chunks)
-            .where(Chunks.job_id == job_id)
-            .where(Chunks.embedding.cosine_distance(query_embedding) < 0.5)
-            .order_by(Chunks.embedding.cosine_distance(query_embedding))
-            .limit(20)
+        vector_search_results = await retrieve_vector(
+            query_embedding=query_embedding, job_id=job_id, db=db
         )
-        vector_search_results = vector_search.scalars().all()
-
-        keyword_search = await db.execute(
-            select(Chunks)
-            .where(Chunks.job_id == job_id)
-            .where(Chunks.chunk_tsv.op("@@")(
-                func.websearch_to_tsquery("english", query)
-            ))
-            .order_by(
-                func.ts_rank_cd(
-                    Chunks.chunk_tsv,
-                    func.websearch_to_tsquery("english", query)
-                ).desc()
-            )
-            .limit(20)
+        keyword_search_results = await retrieve_keyword(
+            query=query, job_id=job_id, db=db
         )
-        keyword_search_results = keyword_search.scalars().all()
         fused_chunks = reciprocal_rank_fusion(
             [vector_search_results, keyword_search_results]
         )

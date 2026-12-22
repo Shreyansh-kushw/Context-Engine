@@ -1,0 +1,1902 @@
+  {
+  "run_at_utc": "2026-12-22T18:04:16.507996+00:00",
+  "corpus_version": "v1",
+  "corpus_chunk_count": 36,
+  "question_count": 20,
+  "settings": {
+    "embedding_model": "BAAI/bge-base-en-v1.5",
+    "embedding_dimensions": 768,
+    "chunking": "Synthetic fixture passages used directly as chunks; no runtime rechunking",
+    "vector_distance_metric": "cosine",
+    "vector_distance_limit_exclusive": 0.5,
+    "vector_candidate_limit": 20,
+    "keyword_candidate_limit": 20,
+    "keyword_language": "english",
+    "rrf_k": 60,
+    "rrf_rank_indexing": "zero-based",
+    "reranker_model": "cross-encoder/ms-marco-MiniLM-L6-v2",
+    "rerank_candidate_limit": 20,
+    "result_limit": 5,
+    "job_id": "eval-corpus-v1"
+  },
+  "aggregate_latency_mean_ms": {
+    "query_embedding_ms": 36.41483295014041,
+    "vector_search_ms": 826.8719414500083,
+    "keyword_search_ms": 121.25076335014455,
+    "vector_first_union_ms": 0.02438000028632814,
+    "rrf_ms": 0.028330999703030102,
+    "vector_first_rerank_ms": 213.12907450010243,
+    "rrf_rerank_ms": 216.6440907998549
+  },
+  "metrics": {
+    "vector_only": {
+      "answerable_question_count": 16,
+      "recall_at_5": 0.96875,
+      "mrr": 0.9375
+    },
+    "keyword_only": {
+      "answerable_question_count": 16,
+      "recall_at_5": 0.28125,
+      "mrr": 0.3125
+    },
+    "vector_first_union": {
+      "answerable_question_count": 16,
+      "recall_at_5": 0.96875,
+      "mrr": 0.9375
+    },
+    "rrf": {
+      "answerable_question_count": 16,
+      "recall_at_5": 0.96875,
+      "mrr": 0.96875
+    },
+    "vector_first_reranked": {
+      "answerable_question_count": 16,
+      "recall_at_5": 1.0,
+      "mrr": 0.96875
+    },
+    "rrf_reranked": {
+      "answerable_question_count": 16,
+      "recall_at_5": 1.0,
+      "mrr": 0.96875
+    }
+  },
+  "questions": [
+    {
+      "question_id": "q-01",
+      "answerable": true,
+      "evidence_strength": "strong",
+      "relevant_chunk_keys": [
+        "doc-01-chunk-01"
+      ],
+      "rankings": {
+        "vector_only": [
+          "doc-01-chunk-01",
+          "doc-01-chunk-03",
+          "doc-01-chunk-02",
+          "doc-10-chunk-03",
+          "doc-10-chunk-01",
+          "doc-09-chunk-01",
+          "doc-10-chunk-02",
+          "doc-02-chunk-01",
+          "doc-11-chunk-01"
+        ],
+        "keyword_only": [
+          "doc-01-chunk-01"
+        ],
+        "vector_first_union": [
+          "doc-01-chunk-01",
+          "doc-01-chunk-03",
+          "doc-01-chunk-02",
+          "doc-10-chunk-03",
+          "doc-10-chunk-01",
+          "doc-09-chunk-01",
+          "doc-10-chunk-02",
+          "doc-02-chunk-01",
+          "doc-11-chunk-01"
+        ],
+        "rrf": [
+          "doc-01-chunk-01",
+          "doc-01-chunk-03",
+          "doc-01-chunk-02",
+          "doc-10-chunk-03",
+          "doc-10-chunk-01",
+          "doc-09-chunk-01",
+          "doc-10-chunk-02",
+          "doc-02-chunk-01",
+          "doc-11-chunk-01"
+        ],
+        "vector_first_reranked": [
+          "doc-01-chunk-01",
+          "doc-01-chunk-03",
+          "doc-01-chunk-02",
+          "doc-10-chunk-01",
+          "doc-10-chunk-03"
+        ],
+        "rrf_reranked": [
+          "doc-01-chunk-01",
+          "doc-01-chunk-03",
+          "doc-01-chunk-02",
+          "doc-10-chunk-01",
+          "doc-10-chunk-03"
+        ]
+      },
+      "candidate_counts": {
+        "vector": 9,
+        "keyword": 1,
+        "vector_first_union": 9,
+        "rrf_union": 9
+      },
+      "latency_ms": {
+        "query_embedding_ms": 29.828981001628563,
+        "vector_search_ms": 1406.6333869996015,
+        "keyword_search_ms": 202.03658699756488,
+        "vector_first_union_ms": 0.022224998247111216,
+        "rrf_ms": 0.03187000038451515,
+        "vector_first_rerank_ms": 144.84348699988914,
+        "rrf_rerank_ms": 139.81470899670967
+      },
+      "manual_review": {
+        "answer_correct": null,
+        "citation_correct": null,
+        "abstention_correct": null,
+        "notes": "Pending manual review; no generation result was scored by this runner."
+      }
+    },
+    {
+      "question_id": "q-02",
+      "answerable": true,
+      "evidence_strength": "strong",
+      "relevant_chunk_keys": [
+        "doc-01-chunk-02",
+        "doc-10-chunk-01"
+      ],
+      "rankings": {
+        "vector_only": [
+          "doc-01-chunk-02",
+          "doc-10-chunk-02",
+          "doc-10-chunk-03",
+          "doc-01-chunk-01",
+          "doc-01-chunk-03",
+          "doc-10-chunk-01",
+          "doc-09-chunk-01",
+          "doc-02-chunk-01",
+          "doc-02-chunk-02",
+          "doc-08-chunk-02",
+          "doc-06-chunk-03",
+          "doc-04-chunk-03",
+          "doc-11-chunk-03",
+          "doc-04-chunk-01",
+          "doc-13-chunk-02",
+          "doc-13-chunk-01"
+        ],
+        "keyword_only": [
+          "doc-01-chunk-02"
+        ],
+        "vector_first_union": [
+          "doc-01-chunk-02",
+          "doc-10-chunk-02",
+          "doc-10-chunk-03",
+          "doc-01-chunk-01",
+          "doc-01-chunk-03",
+          "doc-10-chunk-01",
+          "doc-09-chunk-01",
+          "doc-02-chunk-01",
+          "doc-02-chunk-02",
+          "doc-08-chunk-02",
+          "doc-06-chunk-03",
+          "doc-04-chunk-03",
+          "doc-11-chunk-03",
+          "doc-04-chunk-01",
+          "doc-13-chunk-02",
+          "doc-13-chunk-01"
+        ],
+        "rrf": [
+          "doc-01-chunk-02",
+          "doc-10-chunk-02",
+          "doc-10-chunk-03",
+          "doc-01-chunk-01",
+          "doc-01-chunk-03",
+          "doc-10-chunk-01",
+          "doc-09-chunk-01",
+          "doc-02-chunk-01",
+          "doc-02-chunk-02",
+          "doc-08-chunk-02",
+          "doc-06-chunk-03",
+          "doc-04-chunk-03",
+          "doc-11-chunk-03",
+          "doc-04-chunk-01",
+          "doc-13-chunk-02",
+          "doc-13-chunk-01"
+        ],
+        "vector_first_reranked": [
+          "doc-01-chunk-02",
+          "doc-10-chunk-02",
+          "doc-10-chunk-03",
+          "doc-01-chunk-01",
+          "doc-10-chunk-01"
+        ],
+        "rrf_reranked": [
+          "doc-01-chunk-02",
+          "doc-10-chunk-02",
+          "doc-10-chunk-03",
+          "doc-01-chunk-01",
+          "doc-10-chunk-01"
+        ]
+      },
+      "candidate_counts": {
+        "vector": 16,
+        "keyword": 1,
+        "vector_first_union": 16,
+        "rrf_union": 16
+      },
+      "latency_ms": {
+        "query_embedding_ms": 38.16810100033763,
+        "vector_search_ms": 706.1795439985872,
+        "keyword_search_ms": 106.38254299919936,
+        "vector_first_union_ms": 0.022494998120237142,
+        "rrf_ms": 0.021980999008519575,
+        "vector_first_rerank_ms": 249.07077700117952,
+        "rrf_rerank_ms": 243.64484300167533
+      },
+      "manual_review": {
+        "answer_correct": null,
+        "citation_correct": null,
+        "abstention_correct": null,
+        "notes": "Pending manual review; no generation result was scored by this runner."
+      }
+    },
+    {
+      "question_id": "q-03",
+      "answerable": true,
+      "evidence_strength": "strong",
+      "relevant_chunk_keys": [
+        "doc-01-chunk-03"
+      ],
+      "rankings": {
+        "vector_only": [
+          "doc-01-chunk-03",
+          "doc-01-chunk-01",
+          "doc-10-chunk-02",
+          "doc-10-chunk-03",
+          "doc-10-chunk-01",
+          "doc-01-chunk-02",
+          "doc-09-chunk-01",
+          "doc-02-chunk-02",
+          "doc-06-chunk-02",
+          "doc-05-chunk-02",
+          "doc-05-chunk-01",
+          "doc-06-chunk-01",
+          "doc-02-chunk-01",
+          "doc-03-chunk-01",
+          "doc-11-chunk-02"
+        ],
+        "keyword_only": [],
+        "vector_first_union": [
+          "doc-01-chunk-03",
+          "doc-01-chunk-01",
+          "doc-10-chunk-02",
+          "doc-10-chunk-03",
+          "doc-10-chunk-01",
+          "doc-01-chunk-02",
+          "doc-09-chunk-01",
+          "doc-02-chunk-02",
+          "doc-06-chunk-02",
+          "doc-05-chunk-02",
+          "doc-05-chunk-01",
+          "doc-06-chunk-01",
+          "doc-02-chunk-01",
+          "doc-03-chunk-01",
+          "doc-11-chunk-02"
+        ],
+        "rrf": [
+          "doc-01-chunk-03",
+          "doc-01-chunk-01",
+          "doc-10-chunk-02",
+          "doc-10-chunk-03",
+          "doc-10-chunk-01",
+          "doc-01-chunk-02",
+          "doc-09-chunk-01",
+          "doc-02-chunk-02",
+          "doc-06-chunk-02",
+          "doc-05-chunk-02",
+          "doc-05-chunk-01",
+          "doc-06-chunk-01",
+          "doc-02-chunk-01",
+          "doc-03-chunk-01",
+          "doc-11-chunk-02"
+        ],
+        "vector_first_reranked": [
+          "doc-01-chunk-03",
+          "doc-01-chunk-01",
+          "doc-10-chunk-03",
+          "doc-10-chunk-02",
+          "doc-01-chunk-02"
+        ],
+        "rrf_reranked": [
+          "doc-01-chunk-03",
+          "doc-01-chunk-01",
+          "doc-10-chunk-03",
+          "doc-10-chunk-02",
+          "doc-01-chunk-02"
+        ]
+      },
+      "candidate_counts": {
+        "vector": 15,
+        "keyword": 0,
+        "vector_first_union": 15,
+        "rrf_union": 15
+      },
+      "latency_ms": {
+        "query_embedding_ms": 30.19693699752679,
+        "vector_search_ms": 915.2197900002648,
+        "keyword_search_ms": 95.08175500013749,
+        "vector_first_union_ms": 0.030798000807408243,
+        "rrf_ms": 0.030885999876772985,
+        "vector_first_rerank_ms": 255.51201499911258,
+        "rrf_rerank_ms": 241.60470700007863
+      },
+      "manual_review": {
+        "answer_correct": null,
+        "citation_correct": null,
+        "abstention_correct": null,
+        "notes": "Pending manual review; no generation result was scored by this runner."
+      }
+    },
+    {
+      "question_id": "q-04",
+      "answerable": true,
+      "evidence_strength": "strong",
+      "relevant_chunk_keys": [
+        "doc-02-chunk-01"
+      ],
+      "rankings": {
+        "vector_only": [
+          "doc-11-chunk-01",
+          "doc-02-chunk-01",
+          "doc-02-chunk-03",
+          "doc-11-chunk-03",
+          "doc-07-chunk-02",
+          "doc-03-chunk-03",
+          "doc-05-chunk-03",
+          "doc-05-chunk-01",
+          "doc-12-chunk-03",
+          "doc-08-chunk-01",
+          "doc-07-chunk-01",
+          "doc-06-chunk-02",
+          "doc-06-chunk-01",
+          "doc-03-chunk-01",
+          "doc-12-chunk-02",
+          "doc-03-chunk-02",
+          "doc-08-chunk-03",
+          "doc-01-chunk-01",
+          "doc-09-chunk-01",
+          "doc-02-chunk-02"
+        ],
+        "keyword_only": [
+          "doc-02-chunk-01",
+          "doc-02-chunk-03",
+          "doc-11-chunk-01"
+        ],
+        "vector_first_union": [
+          "doc-11-chunk-01",
+          "doc-02-chunk-01",
+          "doc-02-chunk-03",
+          "doc-11-chunk-03",
+          "doc-07-chunk-02",
+          "doc-03-chunk-03",
+          "doc-05-chunk-03",
+          "doc-05-chunk-01",
+          "doc-12-chunk-03",
+          "doc-08-chunk-01",
+          "doc-07-chunk-01",
+          "doc-06-chunk-02",
+          "doc-06-chunk-01",
+          "doc-03-chunk-01",
+          "doc-12-chunk-02",
+          "doc-03-chunk-02",
+          "doc-08-chunk-03",
+          "doc-01-chunk-01",
+          "doc-09-chunk-01",
+          "doc-02-chunk-02"
+        ],
+        "rrf": [
+          "doc-02-chunk-01",
+          "doc-11-chunk-01",
+          "doc-02-chunk-03",
+          "doc-11-chunk-03",
+          "doc-07-chunk-02",
+          "doc-03-chunk-03",
+          "doc-05-chunk-03",
+          "doc-05-chunk-01",
+          "doc-12-chunk-03",
+          "doc-08-chunk-01",
+          "doc-07-chunk-01",
+          "doc-06-chunk-02",
+          "doc-06-chunk-01",
+          "doc-03-chunk-01",
+          "doc-12-chunk-02",
+          "doc-03-chunk-02",
+          "doc-08-chunk-03",
+          "doc-01-chunk-01",
+          "doc-09-chunk-01",
+          "doc-02-chunk-02"
+        ],
+        "vector_first_reranked": [
+          "doc-02-chunk-01",
+          "doc-11-chunk-01",
+          "doc-02-chunk-03",
+          "doc-11-chunk-03",
+          "doc-07-chunk-02"
+        ],
+        "rrf_reranked": [
+          "doc-02-chunk-01",
+          "doc-11-chunk-01",
+          "doc-02-chunk-03",
+          "doc-11-chunk-03",
+          "doc-07-chunk-02"
+        ]
+      },
+      "candidate_counts": {
+        "vector": 20,
+        "keyword": 3,
+        "vector_first_union": 20,
+        "rrf_union": 20
+      },
+      "latency_ms": {
+        "query_embedding_ms": 34.96268400340341,
+        "vector_search_ms": 1129.502551000769,
+        "keyword_search_ms": 119.25346499992884,
+        "vector_first_union_ms": 0.03016199843841605,
+        "rrf_ms": 0.03198099875589833,
+        "vector_first_rerank_ms": 328.62040100008016,
+        "rrf_rerank_ms": 357.35978000229807
+      },
+      "manual_review": {
+        "answer_correct": null,
+        "citation_correct": null,
+        "abstention_correct": null,
+        "notes": "Pending manual review; no generation result was scored by this runner."
+      }
+    },
+    {
+      "question_id": "q-05",
+      "answerable": true,
+      "evidence_strength": "strong",
+      "relevant_chunk_keys": [
+        "doc-02-chunk-02"
+      ],
+      "rankings": {
+        "vector_only": [
+          "doc-02-chunk-02",
+          "doc-11-chunk-02",
+          "doc-06-chunk-01",
+          "doc-06-chunk-03",
+          "doc-06-chunk-02",
+          "doc-10-chunk-03",
+          "doc-10-chunk-01",
+          "doc-03-chunk-03",
+          "doc-11-chunk-03",
+          "doc-10-chunk-02",
+          "doc-02-chunk-03",
+          "doc-12-chunk-03",
+          "doc-09-chunk-01",
+          "doc-02-chunk-01"
+        ],
+        "keyword_only": [],
+        "vector_first_union": [
+          "doc-02-chunk-02",
+          "doc-11-chunk-02",
+          "doc-06-chunk-01",
+          "doc-06-chunk-03",
+          "doc-06-chunk-02",
+          "doc-10-chunk-03",
+          "doc-10-chunk-01",
+          "doc-03-chunk-03",
+          "doc-11-chunk-03",
+          "doc-10-chunk-02",
+          "doc-02-chunk-03",
+          "doc-12-chunk-03",
+          "doc-09-chunk-01",
+          "doc-02-chunk-01"
+        ],
+        "rrf": [
+          "doc-02-chunk-02",
+          "doc-11-chunk-02",
+          "doc-06-chunk-01",
+          "doc-06-chunk-03",
+          "doc-06-chunk-02",
+          "doc-10-chunk-03",
+          "doc-10-chunk-01",
+          "doc-03-chunk-03",
+          "doc-11-chunk-03",
+          "doc-10-chunk-02",
+          "doc-02-chunk-03",
+          "doc-12-chunk-03",
+          "doc-09-chunk-01",
+          "doc-02-chunk-01"
+        ],
+        "vector_first_reranked": [
+          "doc-02-chunk-02",
+          "doc-11-chunk-02",
+          "doc-06-chunk-01",
+          "doc-03-chunk-03",
+          "doc-06-chunk-03"
+        ],
+        "rrf_reranked": [
+          "doc-02-chunk-02",
+          "doc-11-chunk-02",
+          "doc-06-chunk-01",
+          "doc-03-chunk-03",
+          "doc-06-chunk-03"
+        ]
+      },
+      "candidate_counts": {
+        "vector": 14,
+        "keyword": 0,
+        "vector_first_union": 14,
+        "rrf_union": 14
+      },
+      "latency_ms": {
+        "query_embedding_ms": 36.35129599933862,
+        "vector_search_ms": 817.1401869985857,
+        "keyword_search_ms": 202.7288140016026,
+        "vector_first_union_ms": 0.015301000530598685,
+        "rrf_ms": 0.017698999727144837,
+        "vector_first_rerank_ms": 215.72663400002057,
+        "rrf_rerank_ms": 216.78166499987128
+      },
+      "manual_review": {
+        "answer_correct": null,
+        "citation_correct": null,
+        "abstention_correct": null,
+        "notes": "Pending manual review; no generation result was scored by this runner."
+      }
+    },
+    {
+      "question_id": "q-06",
+      "answerable": true,
+      "evidence_strength": "strong",
+      "relevant_chunk_keys": [
+        "doc-03-chunk-01"
+      ],
+      "rankings": {
+        "vector_only": [
+          "doc-03-chunk-01",
+          "doc-03-chunk-02",
+          "doc-03-chunk-03",
+          "doc-12-chunk-01",
+          "doc-12-chunk-03",
+          "doc-12-chunk-02",
+          "doc-11-chunk-01"
+        ],
+        "keyword_only": [],
+        "vector_first_union": [
+          "doc-03-chunk-01",
+          "doc-03-chunk-02",
+          "doc-03-chunk-03",
+          "doc-12-chunk-01",
+          "doc-12-chunk-03",
+          "doc-12-chunk-02",
+          "doc-11-chunk-01"
+        ],
+        "rrf": [
+          "doc-03-chunk-01",
+          "doc-03-chunk-02",
+          "doc-03-chunk-03",
+          "doc-12-chunk-01",
+          "doc-12-chunk-03",
+          "doc-12-chunk-02",
+          "doc-11-chunk-01"
+        ],
+        "vector_first_reranked": [
+          "doc-03-chunk-01",
+          "doc-03-chunk-02",
+          "doc-12-chunk-01",
+          "doc-03-chunk-03",
+          "doc-12-chunk-02"
+        ],
+        "rrf_reranked": [
+          "doc-03-chunk-01",
+          "doc-03-chunk-02",
+          "doc-12-chunk-01",
+          "doc-03-chunk-03",
+          "doc-12-chunk-02"
+        ]
+      },
+      "candidate_counts": {
+        "vector": 7,
+        "keyword": 0,
+        "vector_first_union": 7,
+        "rrf_union": 7
+      },
+      "latency_ms": {
+        "query_embedding_ms": 39.08434599725297,
+        "vector_search_ms": 452.7467399966554,
+        "keyword_search_ms": 102.53644600015832,
+        "vector_first_union_ms": 0.015415000234497711,
+        "rrf_ms": 0.02256199877592735,
+        "vector_first_rerank_ms": 111.47663799783913,
+        "rrf_rerank_ms": 111.85499199928017
+      },
+      "manual_review": {
+        "answer_correct": null,
+        "citation_correct": null,
+        "abstention_correct": null,
+        "notes": "Pending manual review; no generation result was scored by this runner."
+      }
+    },
+    {
+      "question_id": "q-07",
+      "answerable": true,
+      "evidence_strength": "strong",
+      "relevant_chunk_keys": [
+        "doc-03-chunk-02"
+      ],
+      "rankings": {
+        "vector_only": [
+          "doc-03-chunk-02",
+          "doc-12-chunk-02",
+          "doc-03-chunk-01",
+          "doc-03-chunk-03",
+          "doc-12-chunk-03",
+          "doc-12-chunk-01",
+          "doc-05-chunk-03"
+        ],
+        "keyword_only": [
+          "doc-03-chunk-02"
+        ],
+        "vector_first_union": [
+          "doc-03-chunk-02",
+          "doc-12-chunk-02",
+          "doc-03-chunk-01",
+          "doc-03-chunk-03",
+          "doc-12-chunk-03",
+          "doc-12-chunk-01",
+          "doc-05-chunk-03"
+        ],
+        "rrf": [
+          "doc-03-chunk-02",
+          "doc-12-chunk-02",
+          "doc-03-chunk-01",
+          "doc-03-chunk-03",
+          "doc-12-chunk-03",
+          "doc-12-chunk-01",
+          "doc-05-chunk-03"
+        ],
+        "vector_first_reranked": [
+          "doc-03-chunk-02",
+          "doc-12-chunk-02",
+          "doc-03-chunk-01",
+          "doc-03-chunk-03",
+          "doc-12-chunk-03"
+        ],
+        "rrf_reranked": [
+          "doc-03-chunk-02",
+          "doc-12-chunk-02",
+          "doc-03-chunk-01",
+          "doc-03-chunk-03",
+          "doc-12-chunk-03"
+        ]
+      },
+      "candidate_counts": {
+        "vector": 7,
+        "keyword": 1,
+        "vector_first_union": 7,
+        "rrf_union": 7
+      },
+      "latency_ms": {
+        "query_embedding_ms": 38.779057998908684,
+        "vector_search_ms": 661.2953170006222,
+        "keyword_search_ms": 100.95761800039327,
+        "vector_first_union_ms": 0.015965000784490258,
+        "rrf_ms": 0.018806000298354775,
+        "vector_first_rerank_ms": 112.17598100120085,
+        "rrf_rerank_ms": 109.7082100022817
+      },
+      "manual_review": {
+        "answer_correct": null,
+        "citation_correct": null,
+        "abstention_correct": null,
+        "notes": "Pending manual review; no generation result was scored by this runner."
+      }
+    },
+    {
+      "question_id": "q-08",
+      "answerable": true,
+      "evidence_strength": "strong",
+      "relevant_chunk_keys": [
+        "doc-04-chunk-01"
+      ],
+      "rankings": {
+        "vector_only": [
+          "doc-04-chunk-01",
+          "doc-13-chunk-01",
+          "doc-04-chunk-03",
+          "doc-13-chunk-03",
+          "doc-13-chunk-02",
+          "doc-04-chunk-02",
+          "doc-02-chunk-01",
+          "doc-05-chunk-03",
+          "doc-01-chunk-02",
+          "doc-02-chunk-03",
+          "doc-03-chunk-01",
+          "doc-11-chunk-01",
+          "doc-09-chunk-01",
+          "doc-05-chunk-01",
+          "doc-01-chunk-03",
+          "doc-11-chunk-03",
+          "doc-03-chunk-03",
+          "doc-01-chunk-01",
+          "doc-06-chunk-02",
+          "doc-03-chunk-02"
+        ],
+        "keyword_only": [],
+        "vector_first_union": [
+          "doc-04-chunk-01",
+          "doc-13-chunk-01",
+          "doc-04-chunk-03",
+          "doc-13-chunk-03",
+          "doc-13-chunk-02",
+          "doc-04-chunk-02",
+          "doc-02-chunk-01",
+          "doc-05-chunk-03",
+          "doc-01-chunk-02",
+          "doc-02-chunk-03",
+          "doc-03-chunk-01",
+          "doc-11-chunk-01",
+          "doc-09-chunk-01",
+          "doc-05-chunk-01",
+          "doc-01-chunk-03",
+          "doc-11-chunk-03",
+          "doc-03-chunk-03",
+          "doc-01-chunk-01",
+          "doc-06-chunk-02",
+          "doc-03-chunk-02"
+        ],
+        "rrf": [
+          "doc-04-chunk-01",
+          "doc-13-chunk-01",
+          "doc-04-chunk-03",
+          "doc-13-chunk-03",
+          "doc-13-chunk-02",
+          "doc-04-chunk-02",
+          "doc-02-chunk-01",
+          "doc-05-chunk-03",
+          "doc-01-chunk-02",
+          "doc-02-chunk-03",
+          "doc-03-chunk-01",
+          "doc-11-chunk-01",
+          "doc-09-chunk-01",
+          "doc-05-chunk-01",
+          "doc-01-chunk-03",
+          "doc-11-chunk-03",
+          "doc-03-chunk-03",
+          "doc-01-chunk-01",
+          "doc-06-chunk-02",
+          "doc-03-chunk-02"
+        ],
+        "vector_first_reranked": [
+          "doc-04-chunk-01",
+          "doc-13-chunk-01",
+          "doc-04-chunk-03",
+          "doc-13-chunk-03",
+          "doc-13-chunk-02"
+        ],
+        "rrf_reranked": [
+          "doc-04-chunk-01",
+          "doc-13-chunk-01",
+          "doc-04-chunk-03",
+          "doc-13-chunk-03",
+          "doc-13-chunk-02"
+        ]
+      },
+      "candidate_counts": {
+        "vector": 20,
+        "keyword": 0,
+        "vector_first_union": 20,
+        "rrf_union": 20
+      },
+      "latency_ms": {
+        "query_embedding_ms": 33.063929000491044,
+        "vector_search_ms": 875.7878420001362,
+        "keyword_search_ms": 99.13429800144513,
+        "vector_first_union_ms": 0.03312199987703934,
+        "rrf_ms": 0.030954000976635143,
+        "vector_first_rerank_ms": 324.0370729981805,
+        "rrf_rerank_ms": 319.7855520011217
+      },
+      "manual_review": {
+        "answer_correct": null,
+        "citation_correct": null,
+        "abstention_correct": null,
+        "notes": "Pending manual review; no generation result was scored by this runner."
+      }
+    },
+    {
+      "question_id": "q-09",
+      "answerable": true,
+      "evidence_strength": "strong",
+      "relevant_chunk_keys": [
+        "doc-04-chunk-02"
+      ],
+      "rankings": {
+        "vector_only": [
+          "doc-13-chunk-02",
+          "doc-04-chunk-02",
+          "doc-13-chunk-03",
+          "doc-04-chunk-01",
+          "doc-04-chunk-03",
+          "doc-05-chunk-03",
+          "doc-13-chunk-01",
+          "doc-02-chunk-01",
+          "doc-11-chunk-01",
+          "doc-01-chunk-02"
+        ],
+        "keyword_only": [],
+        "vector_first_union": [
+          "doc-13-chunk-02",
+          "doc-04-chunk-02",
+          "doc-13-chunk-03",
+          "doc-04-chunk-01",
+          "doc-04-chunk-03",
+          "doc-05-chunk-03",
+          "doc-13-chunk-01",
+          "doc-02-chunk-01",
+          "doc-11-chunk-01",
+          "doc-01-chunk-02"
+        ],
+        "rrf": [
+          "doc-13-chunk-02",
+          "doc-04-chunk-02",
+          "doc-13-chunk-03",
+          "doc-04-chunk-01",
+          "doc-04-chunk-03",
+          "doc-05-chunk-03",
+          "doc-13-chunk-01",
+          "doc-02-chunk-01",
+          "doc-11-chunk-01",
+          "doc-01-chunk-02"
+        ],
+        "vector_first_reranked": [
+          "doc-04-chunk-02",
+          "doc-13-chunk-02",
+          "doc-04-chunk-03",
+          "doc-13-chunk-03",
+          "doc-04-chunk-01"
+        ],
+        "rrf_reranked": [
+          "doc-04-chunk-02",
+          "doc-13-chunk-02",
+          "doc-04-chunk-03",
+          "doc-13-chunk-03",
+          "doc-04-chunk-01"
+        ]
+      },
+      "candidate_counts": {
+        "vector": 10,
+        "keyword": 0,
+        "vector_first_union": 10,
+        "rrf_union": 10
+      },
+      "latency_ms": {
+        "query_embedding_ms": 26.539641999988817,
+        "vector_search_ms": 971.3754880031047,
+        "keyword_search_ms": 99.86909100189223,
+        "vector_first_union_ms": 0.02011399919865653,
+        "rrf_ms": 0.03346499943290837,
+        "vector_first_rerank_ms": 147.82482500231708,
+        "rrf_rerank_ms": 147.07748699947842
+      },
+      "manual_review": {
+        "answer_correct": null,
+        "citation_correct": null,
+        "abstention_correct": null,
+        "notes": "Pending manual review; no generation result was scored by this runner."
+      }
+    },
+    {
+      "question_id": "q-10",
+      "answerable": true,
+      "evidence_strength": "strong",
+      "relevant_chunk_keys": [
+        "doc-05-chunk-01"
+      ],
+      "rankings": {
+        "vector_only": [
+          "doc-05-chunk-01",
+          "doc-05-chunk-02",
+          "doc-05-chunk-03",
+          "doc-09-chunk-01",
+          "doc-02-chunk-03",
+          "doc-11-chunk-01",
+          "doc-06-chunk-02",
+          "doc-02-chunk-01",
+          "doc-01-chunk-01",
+          "doc-07-chunk-01",
+          "doc-08-chunk-01",
+          "doc-11-chunk-03",
+          "doc-06-chunk-01",
+          "doc-10-chunk-03",
+          "doc-03-chunk-01",
+          "doc-08-chunk-03",
+          "doc-01-chunk-03"
+        ],
+        "keyword_only": [],
+        "vector_first_union": [
+          "doc-05-chunk-01",
+          "doc-05-chunk-02",
+          "doc-05-chunk-03",
+          "doc-09-chunk-01",
+          "doc-02-chunk-03",
+          "doc-11-chunk-01",
+          "doc-06-chunk-02",
+          "doc-02-chunk-01",
+          "doc-01-chunk-01",
+          "doc-07-chunk-01",
+          "doc-08-chunk-01",
+          "doc-11-chunk-03",
+          "doc-06-chunk-01",
+          "doc-10-chunk-03",
+          "doc-03-chunk-01",
+          "doc-08-chunk-03",
+          "doc-01-chunk-03"
+        ],
+        "rrf": [
+          "doc-05-chunk-01",
+          "doc-05-chunk-02",
+          "doc-05-chunk-03",
+          "doc-09-chunk-01",
+          "doc-02-chunk-03",
+          "doc-11-chunk-01",
+          "doc-06-chunk-02",
+          "doc-02-chunk-01",
+          "doc-01-chunk-01",
+          "doc-07-chunk-01",
+          "doc-08-chunk-01",
+          "doc-11-chunk-03",
+          "doc-06-chunk-01",
+          "doc-10-chunk-03",
+          "doc-03-chunk-01",
+          "doc-08-chunk-03",
+          "doc-01-chunk-03"
+        ],
+        "vector_first_reranked": [
+          "doc-05-chunk-01",
+          "doc-05-chunk-02",
+          "doc-02-chunk-03",
+          "doc-05-chunk-03",
+          "doc-11-chunk-03"
+        ],
+        "rrf_reranked": [
+          "doc-05-chunk-01",
+          "doc-05-chunk-02",
+          "doc-02-chunk-03",
+          "doc-05-chunk-03",
+          "doc-11-chunk-03"
+        ]
+      },
+      "candidate_counts": {
+        "vector": 17,
+        "keyword": 0,
+        "vector_first_union": 17,
+        "rrf_union": 17
+      },
+      "latency_ms": {
+        "query_embedding_ms": 31.11635599998408,
+        "vector_search_ms": 911.6465370025253,
+        "keyword_search_ms": 95.3823329982697,
+        "vector_first_union_ms": 0.031186002161120996,
+        "rrf_ms": 0.03246300184400752,
+        "vector_first_rerank_ms": 279.7514539997792,
+        "rrf_rerank_ms": 286.1006509992876
+      },
+      "manual_review": {
+        "answer_correct": null,
+        "citation_correct": null,
+        "abstention_correct": null,
+        "notes": "Pending manual review; no generation result was scored by this runner."
+      }
+    },
+    {
+      "question_id": "q-11",
+      "answerable": true,
+      "evidence_strength": "strong",
+      "relevant_chunk_keys": [
+        "doc-05-chunk-02"
+      ],
+      "rankings": {
+        "vector_only": [
+          "doc-05-chunk-02",
+          "doc-09-chunk-01",
+          "doc-05-chunk-01",
+          "doc-01-chunk-01",
+          "doc-06-chunk-02",
+          "doc-06-chunk-01",
+          "doc-03-chunk-01",
+          "doc-06-chunk-03",
+          "doc-10-chunk-02",
+          "doc-01-chunk-03",
+          "doc-10-chunk-03",
+          "doc-08-chunk-03",
+          "doc-11-chunk-03",
+          "doc-07-chunk-01"
+        ],
+        "keyword_only": [],
+        "vector_first_union": [
+          "doc-05-chunk-02",
+          "doc-09-chunk-01",
+          "doc-05-chunk-01",
+          "doc-01-chunk-01",
+          "doc-06-chunk-02",
+          "doc-06-chunk-01",
+          "doc-03-chunk-01",
+          "doc-06-chunk-03",
+          "doc-10-chunk-02",
+          "doc-01-chunk-03",
+          "doc-10-chunk-03",
+          "doc-08-chunk-03",
+          "doc-11-chunk-03",
+          "doc-07-chunk-01"
+        ],
+        "rrf": [
+          "doc-05-chunk-02",
+          "doc-09-chunk-01",
+          "doc-05-chunk-01",
+          "doc-01-chunk-01",
+          "doc-06-chunk-02",
+          "doc-06-chunk-01",
+          "doc-03-chunk-01",
+          "doc-06-chunk-03",
+          "doc-10-chunk-02",
+          "doc-01-chunk-03",
+          "doc-10-chunk-03",
+          "doc-08-chunk-03",
+          "doc-11-chunk-03",
+          "doc-07-chunk-01"
+        ],
+        "vector_first_reranked": [
+          "doc-05-chunk-02",
+          "doc-05-chunk-01",
+          "doc-09-chunk-01",
+          "doc-01-chunk-01",
+          "doc-06-chunk-01"
+        ],
+        "rrf_reranked": [
+          "doc-05-chunk-02",
+          "doc-05-chunk-01",
+          "doc-09-chunk-01",
+          "doc-01-chunk-01",
+          "doc-06-chunk-01"
+        ]
+      },
+      "candidate_counts": {
+        "vector": 14,
+        "keyword": 0,
+        "vector_first_union": 14,
+        "rrf_union": 14
+      },
+      "latency_ms": {
+        "query_embedding_ms": 38.94956200019806,
+        "vector_search_ms": 828.532322000683,
+        "keyword_search_ms": 312.49820299854036,
+        "vector_first_union_ms": 0.03461100277490914,
+        "rrf_ms": 0.042116000258829445,
+        "vector_first_rerank_ms": 227.502847003052,
+        "rrf_rerank_ms": 230.9731829991506
+      },
+      "manual_review": {
+        "answer_correct": null,
+        "citation_correct": null,
+        "abstention_correct": null,
+        "notes": "Pending manual review; no generation result was scored by this runner."
+      }
+    },
+    {
+      "question_id": "q-12",
+      "answerable": true,
+      "evidence_strength": "strong",
+      "relevant_chunk_keys": [
+        "doc-05-chunk-03"
+      ],
+      "rankings": {
+        "vector_only": [
+          "doc-05-chunk-03",
+          "doc-05-chunk-01",
+          "doc-05-chunk-02",
+          "doc-02-chunk-01",
+          "doc-10-chunk-03",
+          "doc-09-chunk-01",
+          "doc-07-chunk-01",
+          "doc-03-chunk-03",
+          "doc-11-chunk-01",
+          "doc-02-chunk-03",
+          "doc-03-chunk-02",
+          "doc-06-chunk-02",
+          "doc-01-chunk-01",
+          "doc-12-chunk-02",
+          "doc-11-chunk-03",
+          "doc-06-chunk-01",
+          "doc-03-chunk-01",
+          "doc-08-chunk-02",
+          "doc-07-chunk-02",
+          "doc-12-chunk-03"
+        ],
+        "keyword_only": [],
+        "vector_first_union": [
+          "doc-05-chunk-03",
+          "doc-05-chunk-01",
+          "doc-05-chunk-02",
+          "doc-02-chunk-01",
+          "doc-10-chunk-03",
+          "doc-09-chunk-01",
+          "doc-07-chunk-01",
+          "doc-03-chunk-03",
+          "doc-11-chunk-01",
+          "doc-02-chunk-03",
+          "doc-03-chunk-02",
+          "doc-06-chunk-02",
+          "doc-01-chunk-01",
+          "doc-12-chunk-02",
+          "doc-11-chunk-03",
+          "doc-06-chunk-01",
+          "doc-03-chunk-01",
+          "doc-08-chunk-02",
+          "doc-07-chunk-02",
+          "doc-12-chunk-03"
+        ],
+        "rrf": [
+          "doc-05-chunk-03",
+          "doc-05-chunk-01",
+          "doc-05-chunk-02",
+          "doc-02-chunk-01",
+          "doc-10-chunk-03",
+          "doc-09-chunk-01",
+          "doc-07-chunk-01",
+          "doc-03-chunk-03",
+          "doc-11-chunk-01",
+          "doc-02-chunk-03",
+          "doc-03-chunk-02",
+          "doc-06-chunk-02",
+          "doc-01-chunk-01",
+          "doc-12-chunk-02",
+          "doc-11-chunk-03",
+          "doc-06-chunk-01",
+          "doc-03-chunk-01",
+          "doc-08-chunk-02",
+          "doc-07-chunk-02",
+          "doc-12-chunk-03"
+        ],
+        "vector_first_reranked": [
+          "doc-05-chunk-03",
+          "doc-05-chunk-01",
+          "doc-05-chunk-02",
+          "doc-09-chunk-01",
+          "doc-02-chunk-01"
+        ],
+        "rrf_reranked": [
+          "doc-05-chunk-03",
+          "doc-05-chunk-01",
+          "doc-05-chunk-02",
+          "doc-09-chunk-01",
+          "doc-02-chunk-01"
+        ]
+      },
+      "candidate_counts": {
+        "vector": 20,
+        "keyword": 0,
+        "vector_first_union": 20,
+        "rrf_union": 20
+      },
+      "latency_ms": {
+        "query_embedding_ms": 42.619084000762086,
+        "vector_search_ms": 835.1010570004291,
+        "keyword_search_ms": 97.46090400221874,
+        "vector_first_union_ms": 0.031914001738186926,
+        "rrf_ms": 0.03576200106181204,
+        "vector_first_rerank_ms": 326.58072099729907,
+        "rrf_rerank_ms": 328.08062299955054
+      },
+      "manual_review": {
+        "answer_correct": null,
+        "citation_correct": null,
+        "abstention_correct": null,
+        "notes": "Pending manual review; no generation result was scored by this runner."
+      }
+    },
+    {
+      "question_id": "q-13",
+      "answerable": true,
+      "evidence_strength": "strong",
+      "relevant_chunk_keys": [
+        "doc-06-chunk-01"
+      ],
+      "rankings": {
+        "vector_only": [
+          "doc-06-chunk-01",
+          "doc-06-chunk-02",
+          "doc-09-chunk-01",
+          "doc-06-chunk-03",
+          "doc-10-chunk-02",
+          "doc-02-chunk-02",
+          "doc-10-chunk-03",
+          "doc-02-chunk-01",
+          "doc-11-chunk-02",
+          "doc-02-chunk-03",
+          "doc-04-chunk-02",
+          "doc-13-chunk-03",
+          "doc-11-chunk-01",
+          "doc-07-chunk-02",
+          "doc-10-chunk-01",
+          "doc-13-chunk-01",
+          "doc-01-chunk-01"
+        ],
+        "keyword_only": [],
+        "vector_first_union": [
+          "doc-06-chunk-01",
+          "doc-06-chunk-02",
+          "doc-09-chunk-01",
+          "doc-06-chunk-03",
+          "doc-10-chunk-02",
+          "doc-02-chunk-02",
+          "doc-10-chunk-03",
+          "doc-02-chunk-01",
+          "doc-11-chunk-02",
+          "doc-02-chunk-03",
+          "doc-04-chunk-02",
+          "doc-13-chunk-03",
+          "doc-11-chunk-01",
+          "doc-07-chunk-02",
+          "doc-10-chunk-01",
+          "doc-13-chunk-01",
+          "doc-01-chunk-01"
+        ],
+        "rrf": [
+          "doc-06-chunk-01",
+          "doc-06-chunk-02",
+          "doc-09-chunk-01",
+          "doc-06-chunk-03",
+          "doc-10-chunk-02",
+          "doc-02-chunk-02",
+          "doc-10-chunk-03",
+          "doc-02-chunk-01",
+          "doc-11-chunk-02",
+          "doc-02-chunk-03",
+          "doc-04-chunk-02",
+          "doc-13-chunk-03",
+          "doc-11-chunk-01",
+          "doc-07-chunk-02",
+          "doc-10-chunk-01",
+          "doc-13-chunk-01",
+          "doc-01-chunk-01"
+        ],
+        "vector_first_reranked": [
+          "doc-06-chunk-02",
+          "doc-06-chunk-01",
+          "doc-06-chunk-03",
+          "doc-09-chunk-01",
+          "doc-02-chunk-02"
+        ],
+        "rrf_reranked": [
+          "doc-06-chunk-02",
+          "doc-06-chunk-01",
+          "doc-06-chunk-03",
+          "doc-09-chunk-01",
+          "doc-02-chunk-02"
+        ]
+      },
+      "candidate_counts": {
+        "vector": 17,
+        "keyword": 0,
+        "vector_first_union": 17,
+        "rrf_union": 17
+      },
+      "latency_ms": {
+        "query_embedding_ms": 43.106375000206754,
+        "vector_search_ms": 636.2968649991672,
+        "keyword_search_ms": 99.67353799947887,
+        "vector_first_union_ms": 0.02697500167414546,
+        "rrf_ms": 0.03176900281687267,
+        "vector_first_rerank_ms": 273.7384870015376,
+        "rrf_rerank_ms": 279.75068999876385
+      },
+      "manual_review": {
+        "answer_correct": null,
+        "citation_correct": null,
+        "abstention_correct": null,
+        "notes": "Pending manual review; no generation result was scored by this runner."
+      }
+    },
+    {
+      "question_id": "q-14",
+      "answerable": false,
+      "evidence_strength": "weak",
+      "relevant_chunk_keys": [
+        "doc-06-chunk-03"
+      ],
+      "rankings": {
+        "vector_only": [
+          "doc-06-chunk-01",
+          "doc-06-chunk-02",
+          "doc-06-chunk-03",
+          "doc-02-chunk-02",
+          "doc-11-chunk-02",
+          "doc-02-chunk-01",
+          "doc-04-chunk-02",
+          "doc-13-chunk-02",
+          "doc-02-chunk-03",
+          "doc-11-chunk-01",
+          "doc-11-chunk-03",
+          "doc-07-chunk-02",
+          "doc-12-chunk-03",
+          "doc-07-chunk-01"
+        ],
+        "keyword_only": [],
+        "vector_first_union": [
+          "doc-06-chunk-01",
+          "doc-06-chunk-02",
+          "doc-06-chunk-03",
+          "doc-02-chunk-02",
+          "doc-11-chunk-02",
+          "doc-02-chunk-01",
+          "doc-04-chunk-02",
+          "doc-13-chunk-02",
+          "doc-02-chunk-03",
+          "doc-11-chunk-01",
+          "doc-11-chunk-03",
+          "doc-07-chunk-02",
+          "doc-12-chunk-03",
+          "doc-07-chunk-01"
+        ],
+        "rrf": [
+          "doc-06-chunk-01",
+          "doc-06-chunk-02",
+          "doc-06-chunk-03",
+          "doc-02-chunk-02",
+          "doc-11-chunk-02",
+          "doc-02-chunk-01",
+          "doc-04-chunk-02",
+          "doc-13-chunk-02",
+          "doc-02-chunk-03",
+          "doc-11-chunk-01",
+          "doc-11-chunk-03",
+          "doc-07-chunk-02",
+          "doc-12-chunk-03",
+          "doc-07-chunk-01"
+        ],
+        "vector_first_reranked": [
+          "doc-06-chunk-01",
+          "doc-06-chunk-02",
+          "doc-06-chunk-03",
+          "doc-02-chunk-01",
+          "doc-11-chunk-01"
+        ],
+        "rrf_reranked": [
+          "doc-06-chunk-01",
+          "doc-06-chunk-02",
+          "doc-06-chunk-03",
+          "doc-02-chunk-01",
+          "doc-11-chunk-01"
+        ]
+      },
+      "candidate_counts": {
+        "vector": 14,
+        "keyword": 0,
+        "vector_first_union": 14,
+        "rrf_union": 14
+      },
+      "latency_ms": {
+        "query_embedding_ms": 41.56712400072138,
+        "vector_search_ms": 866.6621020020102,
+        "keyword_search_ms": 97.03063299821224,
+        "vector_first_union_ms": 0.022542000806424767,
+        "rrf_ms": 0.02544699964346364,
+        "vector_first_rerank_ms": 221.52735800045775,
+        "rrf_rerank_ms": 228.7526899999648
+      },
+      "manual_review": {
+        "answer_correct": null,
+        "citation_correct": null,
+        "abstention_correct": null,
+        "notes": "Pending manual review; no generation result was scored by this runner."
+      }
+    },
+    {
+      "question_id": "q-15",
+      "answerable": false,
+      "evidence_strength": "weak",
+      "relevant_chunk_keys": [
+        "doc-07-chunk-01"
+      ],
+      "rankings": {
+        "vector_only": [
+          "doc-07-chunk-01",
+          "doc-07-chunk-02",
+          "doc-03-chunk-03",
+          "doc-02-chunk-03",
+          "doc-06-chunk-02",
+          "doc-06-chunk-01",
+          "doc-12-chunk-02",
+          "doc-03-chunk-01",
+          "doc-02-chunk-01",
+          "doc-03-chunk-02",
+          "doc-08-chunk-03",
+          "doc-05-chunk-03"
+        ],
+        "keyword_only": [
+          "doc-07-chunk-01"
+        ],
+        "vector_first_union": [
+          "doc-07-chunk-01",
+          "doc-07-chunk-02",
+          "doc-03-chunk-03",
+          "doc-02-chunk-03",
+          "doc-06-chunk-02",
+          "doc-06-chunk-01",
+          "doc-12-chunk-02",
+          "doc-03-chunk-01",
+          "doc-02-chunk-01",
+          "doc-03-chunk-02",
+          "doc-08-chunk-03",
+          "doc-05-chunk-03"
+        ],
+        "rrf": [
+          "doc-07-chunk-01",
+          "doc-07-chunk-02",
+          "doc-03-chunk-03",
+          "doc-02-chunk-03",
+          "doc-06-chunk-02",
+          "doc-06-chunk-01",
+          "doc-12-chunk-02",
+          "doc-03-chunk-01",
+          "doc-02-chunk-01",
+          "doc-03-chunk-02",
+          "doc-08-chunk-03",
+          "doc-05-chunk-03"
+        ],
+        "vector_first_reranked": [
+          "doc-07-chunk-01",
+          "doc-07-chunk-02",
+          "doc-06-chunk-02",
+          "doc-06-chunk-01",
+          "doc-02-chunk-01"
+        ],
+        "rrf_reranked": [
+          "doc-07-chunk-01",
+          "doc-07-chunk-02",
+          "doc-06-chunk-02",
+          "doc-06-chunk-01",
+          "doc-02-chunk-01"
+        ]
+      },
+      "candidate_counts": {
+        "vector": 12,
+        "keyword": 1,
+        "vector_first_union": 12,
+        "rrf_union": 12
+      },
+      "latency_ms": {
+        "query_embedding_ms": 42.042619999847375,
+        "vector_search_ms": 741.4591489978193,
+        "keyword_search_ms": 98.3859370026039,
+        "vector_first_union_ms": 0.025911002012435347,
+        "rrf_ms": 0.034663997212192044,
+        "vector_first_rerank_ms": 195.29855300061172,
+        "rrf_rerank_ms": 199.4062359990494
+      },
+      "manual_review": {
+        "answer_correct": null,
+        "citation_correct": null,
+        "abstention_correct": null,
+        "notes": "Pending manual review; no generation result was scored by this runner."
+      }
+    },
+    {
+      "question_id": "q-16",
+      "answerable": false,
+      "evidence_strength": "weak",
+      "relevant_chunk_keys": [
+        "doc-07-chunk-02"
+      ],
+      "rankings": {
+        "vector_only": [
+          "doc-07-chunk-02",
+          "doc-07-chunk-01",
+          "doc-02-chunk-03",
+          "doc-02-chunk-01",
+          "doc-03-chunk-03",
+          "doc-11-chunk-03",
+          "doc-11-chunk-01",
+          "doc-06-chunk-01",
+          "doc-06-chunk-02",
+          "doc-12-chunk-03",
+          "doc-03-chunk-02",
+          "doc-08-chunk-03",
+          "doc-03-chunk-01",
+          "doc-09-chunk-01",
+          "doc-12-chunk-02",
+          "doc-05-chunk-03",
+          "doc-04-chunk-02",
+          "doc-10-chunk-01",
+          "doc-12-chunk-01",
+          "doc-06-chunk-03"
+        ],
+        "keyword_only": [],
+        "vector_first_union": [
+          "doc-07-chunk-02",
+          "doc-07-chunk-01",
+          "doc-02-chunk-03",
+          "doc-02-chunk-01",
+          "doc-03-chunk-03",
+          "doc-11-chunk-03",
+          "doc-11-chunk-01",
+          "doc-06-chunk-01",
+          "doc-06-chunk-02",
+          "doc-12-chunk-03",
+          "doc-03-chunk-02",
+          "doc-08-chunk-03",
+          "doc-03-chunk-01",
+          "doc-09-chunk-01",
+          "doc-12-chunk-02",
+          "doc-05-chunk-03",
+          "doc-04-chunk-02",
+          "doc-10-chunk-01",
+          "doc-12-chunk-01",
+          "doc-06-chunk-03"
+        ],
+        "rrf": [
+          "doc-07-chunk-02",
+          "doc-07-chunk-01",
+          "doc-02-chunk-03",
+          "doc-02-chunk-01",
+          "doc-03-chunk-03",
+          "doc-11-chunk-03",
+          "doc-11-chunk-01",
+          "doc-06-chunk-01",
+          "doc-06-chunk-02",
+          "doc-12-chunk-03",
+          "doc-03-chunk-02",
+          "doc-08-chunk-03",
+          "doc-03-chunk-01",
+          "doc-09-chunk-01",
+          "doc-12-chunk-02",
+          "doc-05-chunk-03",
+          "doc-04-chunk-02",
+          "doc-10-chunk-01",
+          "doc-12-chunk-01",
+          "doc-06-chunk-03"
+        ],
+        "vector_first_reranked": [
+          "doc-07-chunk-02",
+          "doc-07-chunk-01",
+          "doc-02-chunk-01",
+          "doc-02-chunk-03",
+          "doc-11-chunk-03"
+        ],
+        "rrf_reranked": [
+          "doc-07-chunk-02",
+          "doc-07-chunk-01",
+          "doc-02-chunk-01",
+          "doc-02-chunk-03",
+          "doc-11-chunk-03"
+        ]
+      },
+      "candidate_counts": {
+        "vector": 20,
+        "keyword": 0,
+        "vector_first_union": 20,
+        "rrf_union": 20
+      },
+      "latency_ms": {
+        "query_embedding_ms": 46.20994899960351,
+        "vector_search_ms": 1608.5094859990932,
+        "keyword_search_ms": 100.03647100165836,
+        "vector_first_union_ms": 0.030232000426622108,
+        "rrf_ms": 0.03168999683111906,
+        "vector_first_rerank_ms": 354.8718470010499,
+        "rrf_rerank_ms": 363.6520740001288
+      },
+      "manual_review": {
+        "answer_correct": null,
+        "citation_correct": null,
+        "abstention_correct": null,
+        "notes": "Pending manual review; no generation result was scored by this runner."
+      }
+    },
+    {
+      "question_id": "q-17",
+      "answerable": false,
+      "evidence_strength": "none",
+      "relevant_chunk_keys": [],
+      "rankings": {
+        "vector_only": [
+          "doc-01-chunk-01",
+          "doc-01-chunk-03"
+        ],
+        "keyword_only": [],
+        "vector_first_union": [
+          "doc-01-chunk-01",
+          "doc-01-chunk-03"
+        ],
+        "rrf": [
+          "doc-01-chunk-01",
+          "doc-01-chunk-03"
+        ],
+        "vector_first_reranked": [
+          "doc-01-chunk-03",
+          "doc-01-chunk-01"
+        ],
+        "rrf_reranked": [
+          "doc-01-chunk-03",
+          "doc-01-chunk-01"
+        ]
+      },
+      "candidate_counts": {
+        "vector": 2,
+        "keyword": 0,
+        "vector_first_union": 2,
+        "rrf_union": 2
+      },
+      "latency_ms": {
+        "query_embedding_ms": 34.724469001957914,
+        "vector_search_ms": 579.5450869991328,
+        "keyword_search_ms": 101.84830900107045,
+        "vector_first_union_ms": 0.011251999239902943,
+        "rrf_ms": 0.014500001270789653,
+        "vector_first_rerank_ms": 45.80321100002038,
+        "rrf_rerank_ms": 40.76000300119631
+      },
+      "manual_review": {
+        "answer_correct": null,
+        "citation_correct": null,
+        "abstention_correct": null,
+        "notes": "Pending manual review; no generation result was scored by this runner."
+      }
+    },
+    {
+      "question_id": "q-18",
+      "answerable": true,
+      "evidence_strength": "strong",
+      "relevant_chunk_keys": [
+        "doc-08-chunk-01"
+      ],
+      "rankings": {
+        "vector_only": [
+          "doc-08-chunk-01",
+          "doc-08-chunk-03",
+          "doc-08-chunk-02",
+          "doc-07-chunk-01",
+          "doc-05-chunk-01",
+          "doc-01-chunk-01"
+        ],
+        "keyword_only": [],
+        "vector_first_union": [
+          "doc-08-chunk-01",
+          "doc-08-chunk-03",
+          "doc-08-chunk-02",
+          "doc-07-chunk-01",
+          "doc-05-chunk-01",
+          "doc-01-chunk-01"
+        ],
+        "rrf": [
+          "doc-08-chunk-01",
+          "doc-08-chunk-03",
+          "doc-08-chunk-02",
+          "doc-07-chunk-01",
+          "doc-05-chunk-01",
+          "doc-01-chunk-01"
+        ],
+        "vector_first_reranked": [
+          "doc-08-chunk-01",
+          "doc-08-chunk-03",
+          "doc-08-chunk-02",
+          "doc-05-chunk-01",
+          "doc-01-chunk-01"
+        ],
+        "rrf_reranked": [
+          "doc-08-chunk-01",
+          "doc-08-chunk-03",
+          "doc-08-chunk-02",
+          "doc-05-chunk-01",
+          "doc-01-chunk-01"
+        ]
+      },
+      "candidate_counts": {
+        "vector": 6,
+        "keyword": 0,
+        "vector_first_union": 6,
+        "rrf_union": 6
+      },
+      "latency_ms": {
+        "query_embedding_ms": 33.443706000980455,
+        "vector_search_ms": 393.68785599799594,
+        "keyword_search_ms": 102.50704099962604,
+        "vector_first_union_ms": 0.018236998585052788,
+        "rrf_ms": 0.024726999981794506,
+        "vector_first_rerank_ms": 106.66309099906357,
+        "rrf_rerank_ms": 141.30734199716244
+      },
+      "manual_review": {
+        "answer_correct": null,
+        "citation_correct": null,
+        "abstention_correct": null,
+        "notes": "Pending manual review; no generation result was scored by this runner."
+      }
+    },
+    {
+      "question_id": "q-19",
+      "answerable": true,
+      "evidence_strength": "strong",
+      "relevant_chunk_keys": [
+        "doc-08-chunk-02"
+      ],
+      "rankings": {
+        "vector_only": [
+          "doc-08-chunk-02",
+          "doc-08-chunk-01",
+          "doc-08-chunk-03",
+          "doc-10-chunk-01",
+          "doc-10-chunk-03",
+          "doc-01-chunk-01",
+          "doc-01-chunk-02",
+          "doc-01-chunk-03",
+          "doc-10-chunk-02",
+          "doc-02-chunk-02",
+          "doc-12-chunk-01"
+        ],
+        "keyword_only": [],
+        "vector_first_union": [
+          "doc-08-chunk-02",
+          "doc-08-chunk-01",
+          "doc-08-chunk-03",
+          "doc-10-chunk-01",
+          "doc-10-chunk-03",
+          "doc-01-chunk-01",
+          "doc-01-chunk-02",
+          "doc-01-chunk-03",
+          "doc-10-chunk-02",
+          "doc-02-chunk-02",
+          "doc-12-chunk-01"
+        ],
+        "rrf": [
+          "doc-08-chunk-02",
+          "doc-08-chunk-01",
+          "doc-08-chunk-03",
+          "doc-10-chunk-01",
+          "doc-10-chunk-03",
+          "doc-01-chunk-01",
+          "doc-01-chunk-02",
+          "doc-01-chunk-03",
+          "doc-10-chunk-02",
+          "doc-02-chunk-02",
+          "doc-12-chunk-01"
+        ],
+        "vector_first_reranked": [
+          "doc-08-chunk-02",
+          "doc-08-chunk-01",
+          "doc-01-chunk-01",
+          "doc-10-chunk-01",
+          "doc-01-chunk-02"
+        ],
+        "rrf_reranked": [
+          "doc-08-chunk-02",
+          "doc-08-chunk-01",
+          "doc-01-chunk-01",
+          "doc-10-chunk-01",
+          "doc-01-chunk-02"
+        ]
+      },
+      "candidate_counts": {
+        "vector": 11,
+        "keyword": 0,
+        "vector_first_union": 11,
+        "rrf_union": 11
+      },
+      "latency_ms": {
+        "query_embedding_ms": 31.805886999791255,
+        "vector_search_ms": 649.8009380011354,
+        "keyword_search_ms": 94.77216600134852,
+        "vector_first_union_ms": 0.029725000786129385,
+        "rrf_ms": 0.029874998290324584,
+        "vector_first_rerank_ms": 172.72059500101022,
+        "rrf_rerank_ms": 173.23050800041528
+      },
+      "manual_review": {
+        "answer_correct": null,
+        "citation_correct": null,
+        "abstention_correct": null,
+        "notes": "Pending manual review; no generation result was scored by this runner."
+      }
+    },
+    {
+      "question_id": "q-20",
+      "answerable": true,
+      "evidence_strength": "strong",
+      "relevant_chunk_keys": [
+        "doc-09-chunk-01"
+      ],
+      "rankings": {
+        "vector_only": [
+          "doc-09-chunk-01",
+          "doc-10-chunk-02",
+          "doc-06-chunk-02",
+          "doc-10-chunk-01",
+          "doc-10-chunk-03",
+          "doc-01-chunk-01",
+          "doc-01-chunk-02",
+          "doc-06-chunk-03",
+          "doc-06-chunk-01",
+          "doc-01-chunk-03",
+          "doc-05-chunk-02"
+        ],
+        "keyword_only": [
+          "doc-09-chunk-01"
+        ],
+        "vector_first_union": [
+          "doc-09-chunk-01",
+          "doc-10-chunk-02",
+          "doc-06-chunk-02",
+          "doc-10-chunk-01",
+          "doc-10-chunk-03",
+          "doc-01-chunk-01",
+          "doc-01-chunk-02",
+          "doc-06-chunk-03",
+          "doc-06-chunk-01",
+          "doc-01-chunk-03",
+          "doc-05-chunk-02"
+        ],
+        "rrf": [
+          "doc-09-chunk-01",
+          "doc-10-chunk-02",
+          "doc-06-chunk-02",
+          "doc-10-chunk-01",
+          "doc-10-chunk-03",
+          "doc-01-chunk-01",
+          "doc-01-chunk-02",
+          "doc-06-chunk-03",
+          "doc-06-chunk-01",
+          "doc-01-chunk-03",
+          "doc-05-chunk-02"
+        ],
+        "vector_first_reranked": [
+          "doc-09-chunk-01",
+          "doc-06-chunk-01",
+          "doc-06-chunk-02",
+          "doc-10-chunk-02",
+          "doc-01-chunk-03"
+        ],
+        "rrf_reranked": [
+          "doc-09-chunk-01",
+          "doc-06-chunk-01",
+          "doc-06-chunk-02",
+          "doc-10-chunk-02",
+          "doc-01-chunk-03"
+        ]
+      },
+      "candidate_counts": {
+        "vector": 11,
+        "keyword": 1,
+        "vector_first_union": 11,
+        "rrf_union": 11
+      },
+      "latency_ms": {
+        "query_embedding_ms": 35.73655299987877,
+        "vector_search_ms": 550.3165840018482,
+        "keyword_search_ms": 97.43911499754176,
+        "vector_first_union_ms": 0.019417999283177778,
+        "rrf_ms": 0.023402997612720355,
+        "vector_first_rerank_ms": 168.8354949983477,
+        "rrf_rerank_ms": 173.23587099963333
+      },
+      "manual_review": {
+        "answer_correct": null,
+        "citation_correct": null,
+        "abstention_correct": null,
+        "notes": "Pending manual review; no generation result was scored by this runner."
+      }
+    }
+  ],
+  "manual_review_summary": {
+    "status": "pending",
+    "note": "Review answer/citation correctness and abstention manually; this retrieval-only run does not generate answers."
+  }
+}
