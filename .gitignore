@@ -222,6 +222,8 @@ __marimo__/
 GEMINI.md
 .gemini
 TO_FIX.MD
+/upload_files/*
+!/upload_files/.gitkeep
 
 # Next.js gitignore
 node_modules/
