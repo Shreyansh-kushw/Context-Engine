@@ -161,16 +161,17 @@ export default function UploadPage() {
         )
         const combined = [...prev, ...deduped]
 
+        let next = combined
         if (combined.length > MAX_FILES_PER_UPLOAD) {
           toast({
             variant: 'error',
             title: 'Too many files',
             description: `You can upload up to ${MAX_FILES_PER_UPLOAD} files at once.`,
           })
-          return combined.slice(0, MAX_FILES_PER_UPLOAD)
+          next = combined.slice(0, MAX_FILES_PER_UPLOAD)
         }
 
-        const batchSize = combined.reduce((sum, file) => sum + file.size, 0)
+        const batchSize = next.reduce((sum, file) => sum + file.size, 0)
         if (batchSize > MAX_BATCH_BYTES) {
           toast({
             variant: 'error',
@@ -180,7 +181,7 @@ export default function UploadPage() {
           return prev
         }
 
-        return combined
+        return next
       })
     },
     [toast],
@@ -332,7 +333,7 @@ export default function UploadPage() {
                 {isDragging ? 'Drop to add files' : 'Click to browse or drag & drop'}
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
-                PDF, TXT, DOC, PNG, JPG, WEBP, TIFF, GIF, BMP
+                PDF, TXT, PNG, JPG, WEBP, TIFF, GIF, BMP
               </p>
             </div>
 

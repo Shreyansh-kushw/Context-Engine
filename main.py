@@ -26,6 +26,7 @@ from app.models import Jobs
 from app.schema import JobStatusResponse, QueryRequest
 from app.services.pipelines import ingestion_pipeline, retrieval_pipeline
 from app.utils.auth import get_job_or_403, get_owner_token, verify_api_key
+from app.utils.config import settings
 from app.utils.errors import (
     BatchTooLargeError,
     DatabaseError,
@@ -53,7 +54,11 @@ app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["https://context-engine-alpha.vercel.app", "http://localhost:3000"],
+    allow_origins=[
+        origin.strip()
+        for origin in settings.cors_origins.split(",")
+        if origin.strip()
+    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

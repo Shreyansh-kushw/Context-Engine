@@ -9,6 +9,7 @@ class Settings(BaseSettings):
     groq_api_key: str
     groq_model: str
     api_key: str
+    cors_origins: str = "https://context-engine-alpha.vercel.app,http://localhost:3000"
 
     max_request_bytes: int = 100 * 1024 * 1024
     max_file_bytes: int = 25 * 1024 * 1024

@@ -90,7 +90,7 @@ export async function uploadFiles(files: File[]): Promise<UploadResponse> {
 
 /**
  * Polls the backend status endpoint for a given jobId.
- * Handles different backend status routes (/status/{jobId}, /status?job_id=..., /job-status/{jobId})
+ * Supports /status/{jobId} with a fallback to /status?job_id=...
  * and handles both raw string returns ("Processing", "Success", "Failed") and JSON object responses.
  */
 export async function checkJobStatus(jobId: string): Promise<JobStatusResponse> {
@@ -103,15 +103,7 @@ export async function checkJobStatus(jobId: string): Promise<JobStatusResponse> 
     headers,
   })
 
-  // Fallback pattern 1: GET /job-status/{job_id} if 404
-  if (res.status === 404) {
-    res = await fetch(`${API_BASE}/job-status/${encodedId}`, {
-      method: 'GET',
-      headers,
-    })
-  }
-
-  // Fallback pattern 2: GET /status?job_id={job_id} if still 404
+  // Fallback pattern: GET /status?job_id={job_id} if 404
   if (res.status === 404) {
     res = await fetch(`${API_BASE}/status?job_id=${encodedId}`, {
       method: 'GET',

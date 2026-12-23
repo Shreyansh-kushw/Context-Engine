@@ -26,10 +26,15 @@ export function MessageBubble({
   const isUser = message.role === 'user'
   const [copied, setCopied] = useState(false)
 
-  function copy() {
-    navigator.clipboard.writeText(message.content)
-    setCopied(true)
-    setTimeout(() => setCopied(false), 1500)
+  async function copy() {
+    try {
+      if (!navigator.clipboard?.writeText) return
+      await navigator.clipboard.writeText(message.content)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 1500)
+    } catch {
+      // Ignore clipboard permission or insecure-context errors.
+    }
   }
 
   const uniqueSources = message.sources
@@ -85,16 +90,16 @@ export function MessageBubble({
             <>
               {isDemoMode && (
                 <span className="inline-block mb-1 mr-2 rounded bg-orange-400/90 px-2 py-0.5 text-xs font-semibold text-black align-middle">
-                  Demo Data
+                  Demo Mode
                 </span>
               )}
               <Markdown content={message.content} />
 
-              {/* Render cited sources if present */}
+              {/* Render retrieved sources if present */}
               {uniqueSources.length > 0 && (
                 <div className="mt-3.5 border-t border-border/60 pt-2.5">
                   <span className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
-                    Cited Sources
+                    Retrieved Sources
                   </span>
                   <div className="mt-1.5 flex flex-wrap gap-1.5">
                     {uniqueSources.map((source, index) => (

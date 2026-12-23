@@ -15,10 +15,15 @@ export function ChatHeader({
 }) {
   const [copied, setCopied] = useState(false)
 
-  function copyId() {
-    navigator.clipboard.writeText(jobId)
-    setCopied(true)
-    setTimeout(() => setCopied(false), 1500)
+  async function copyId() {
+    try {
+      if (!navigator.clipboard?.writeText) return
+      await navigator.clipboard.writeText(jobId)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 1500)
+    } catch {
+      // Ignore clipboard permission or insecure-context errors.
+    }
   }
 
   return (

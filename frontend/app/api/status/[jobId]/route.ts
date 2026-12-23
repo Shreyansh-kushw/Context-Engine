@@ -18,9 +18,7 @@ export async function GET(
       ? await response.json()
       : await response.text()
 
-    const result = typeof body === 'string'
-      ? NextResponse.json(body, { status: response.status })
-      : NextResponse.json(body, { status: response.status })
+    const result = NextResponse.json(body, { status: response.status })
 
     if (shouldSetCookie) {
       result.cookies.set(OWNER_TOKEN_COOKIE, token, {

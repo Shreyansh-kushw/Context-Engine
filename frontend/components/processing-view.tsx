@@ -37,7 +37,6 @@ export function ProcessingView({
   onCancel,
 }: ProcessingViewProps) {
   const [elapsedSeconds, setElapsedSeconds] = useState(0)
-  const [simulatedProgress, setSimulatedProgress] = useState(15)
 
   // Track elapsed time
   useEffect(() => {
@@ -48,32 +47,6 @@ export function ProcessingView({
     return () => clearInterval(timer)
   }, [status])
 
-  // Smooth simulated progress when backend doesn't supply exact percentage
-  useEffect(() => {
-    if (status === 'completed') {
-      setSimulatedProgress(100)
-      return
-    }
-    if (status === 'failed') return
-
-    if (backendProgress !== undefined && backendProgress > 0) {
-      setSimulatedProgress(backendProgress)
-      return
-    }
-
-    // Smooth gradual pacing while processing in backend
-    const interval = setInterval(() => {
-      setSimulatedProgress((prev) => {
-        if (prev < 45) return prev + 2.5
-        if (prev < 75) return prev + 1.2
-        if (prev < 92) return prev + 0.3
-        return prev // hold around ~92% until complete
-      })
-    }, 400)
-
-    return () => clearInterval(interval)
-  }, [status, backendProgress])
-
   const formatTime = (totalSec: number) => {
     const mins = Math.floor(totalSec / 60)
     const secs = totalSec % 60
@@ -83,6 +56,11 @@ export function ProcessingView({
   const totalSize = files.reduce((sum, f) => sum + f.size, 0)
   const isFinished = status === 'completed'
   const isError = status === 'failed'
+  const measuredProgress = isFinished
+    ? 100
+    : backendProgress !== undefined && backendProgress > 0
+      ? Math.min(Math.round(backendProgress), 100)
+      : null
 
   return (
     <div className="relative mx-auto w-full max-w-xl">
@@ -199,12 +177,16 @@ export function ProcessingView({
           </p>
         </div>
 
-        {/* Progress Bar & Percentage */}
+        {/* Progress Bar */}
         <div className="mt-6">
           <div className="mb-2 flex items-center justify-between text-xs">
             <span className="font-medium text-muted-foreground">Progress</span>
             <span className="font-mono font-semibold text-foreground">
-              {Math.round(simulatedProgress)}%
+              {measuredProgress !== null
+                ? `${measuredProgress}%`
+                : isError
+                  ? '—'
+                  : 'In progress'}
             </span>
           </div>
           <div className="h-2 w-full overflow-hidden rounded-full bg-muted/60">
@@ -215,9 +197,15 @@ export function ProcessingView({
                   ? 'bg-emerald-400 shadow-sm shadow-emerald-400'
                   : isError
                   ? 'bg-rose-500'
-                  : 'bg-gradient-to-r from-primary via-accent to-indigo-400 shadow-sm shadow-primary/50',
+                  : measuredProgress !== null
+                  ? 'bg-gradient-to-r from-primary via-accent to-indigo-400 shadow-sm shadow-primary/50'
+                  : 'w-full animate-pulse bg-gradient-to-r from-primary/60 via-accent/60 to-indigo-400/60',
               )}
-              style={{ width: `${Math.min(Math.max(simulatedProgress, 5), 100)}%` }}
+              style={
+                measuredProgress !== null
+                  ? { width: `${measuredProgress}%` }
+                  : undefined
+              }
             />
           </div>
         </div>

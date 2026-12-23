@@ -1,10 +1,9 @@
-FROM python:3.12-slim
+FROM python:3.14-slim
 
 WORKDIR /app
 
-# Install system dependencies needed for python-magic, PyMuPDF, OCR, etc.
+# Install system dependencies needed for PyMuPDF, OCR, etc.
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    libmagic1 \
     libgl1 \
     libglib2.0-0 \
     curl \
