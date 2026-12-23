@@ -56,7 +56,7 @@ This is a **prototype** with important caveats: answers can still be incorrect o
 - **Unit & route tests:** 34 collected `pytest` cases (32 test functions across 6 files) covering upload validation, PDF/image parser errors, extracted-text limit messages, upload route regressions and request-body size limiting, API auth/ownership/status guards, RRF rank conventions/ties, empty-retrieval abstention, provider retry exhaustion, sanitized retrieval DB errors, and HNSW iterative-scan query setup. Frontend includes 2 Node built-in unit tests (`npm test`) for accepted extensions, file classification, and limit constants.
 - **Retrieval ablation harness:** `eval/run.py` benchmarks vector-only, keyword-only, vector-first deduplicated union, RRF, vector-first + rerank, and RRF + rerank across committed synthetic corpora (`v1` and `v2`), writing Recall@5, MRR, and per-stage mean latency to JSON.
 - **Deployment smoke script:** `frontend/scripts/deployment-smoke.mjs` runs an end-to-end upload → poll → Q&A check against a live Next.js + FastAPI deployment using `frontend/fixtures/deployment-smoke.txt`.
-- **GitHub Actions CI:** `.github/workflows/ci.yml` runs `uv run ruff check .`, `uv run pytest`, `npm ci`, and `npm run build` on pushes and PRs to `main`.
+- **GitHub Actions CI:** `.github/workflows/ci.yml` runs `uv run ruff check .`, `uv run pytest`, `npm ci`, `npm test`, and `npm run build` on pushes and PRs to `main`.
 
 ---
 
@@ -309,8 +309,7 @@ Context-Engine/
 │   ├── .env.example                     # Frontend environment variable template
 │   ├── dockerfile                       # Multi-stage node:20-alpine production image
 │   └── package.json                     # npm dependencies & scripts (package-lock.json locked)
-├── .github/workflows/ci.yml             # CI: ruff check, pytest, npm ci, npm run build
-├── PRODUCTION_READINESS.md              # Portfolio readiness audit snapshot (2026-12-20)
+├── .github/workflows/ci.yml             # CI: ruff check, pytest, npm ci, npm test, npm run build
 ├── upload_files/                        # Temporary staging dir ({job_id}/{index}/{filename}) during ingestion
 └── LICENSE                              # MIT License
 ```
@@ -630,8 +629,6 @@ npm run build
 npm test
 ```
 
-*(Note: `.github/workflows/ci.yml` currently runs `npm ci` and `npm run build` for the frontend, not `npm test`.)*
-
 The `tests/` directory contains **34 collected `pytest` cases** (32 test functions across 6 files; no live PostgreSQL or Groq service required because `tests/conftest.py` sets dummy env vars):
 - `tests/test_api_routes.py` (6): invalid/missing auth headers, `GET /status/{job_id}` `403`/`200` contract, `POST /qna` ownership and status guards (`403`, `409`), and `POST /upload-files` file-count limit (`413`).
 - `tests/test_file_validator.py` (6): empty file, unsupported extension, spoofed MIME/extension, exact 25 MiB boundary, over-limit file, interrupted upload cleanup.
@@ -731,10 +728,10 @@ Settings used by the runner:
 - **English-only FTS:** Full-text indexing (`chunk_tsv`) and querying (`websearch_to_tsquery`) are hardcoded to `'english'`.
 - **No parser timeout or data-retention cleanup:** Docling/EasyOCR conversion has no timeout guard, and there is no API or scheduled job to delete old `jobs` / `chunks` rows.
 - **No DB foreign key on `chunks.job_id`:** Referential integrity between `chunks` and `jobs` is enforced only in application code.
-- **CI & minor repo notes:** `.github/workflows/ci.yml` does not yet run `npm test`; `frontend/lib/api.ts` exports a no-op `getAuthHeaders` helper; `PRODUCTION_READINESS.md` is a dated (`2026-12-20`) audit snapshot whose status predates later fixes and evaluations.
+- **Minor repo note:** `frontend/lib/api.ts` exports a no-op `getAuthHeaders` helper.
 
 ### Planned / Potential Improvements (Not Implemented)
 - Re-run `eval/run.py` with `SET LOCAL hnsw.ef_search = 100` and `SET LOCAL hnsw.iterative_scan = 'strict_order'` enabled, and complete manual review of answer correctness, citations, and weak/unanswerable abstention.
 - Introduce request-local validated chunk citations (e.g., `[S1]`) mapped to exact prompt chunks instead of returning all retrieved chunks.
 - Sanitize `failed_files` error messages, remove empty `upload_files/{job_id}/` directories after ingestion completes, and consider avoiding `Jobs` row creation until batch validation succeeds.
-- Add `npm test` to `.github/workflows/ci.yml`, plus database integration tests and full Docling parsing tests.
+- Add database integration tests and full Docling parsing tests.
