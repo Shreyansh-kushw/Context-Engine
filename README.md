@@ -34,10 +34,10 @@ This is a **prototype** with important caveats: answers can still be incorrect o
 - **Multi-format parsing & OCR:** Supports `.pdf`, `.txt`, `.jpg`, `.jpeg`, `.png`, `.gif`, `.bmp`, `.webp`, `.tiff`, and `.tif`. PDFs use Docling with `PyPdfiumDocumentBackend` and EasyOCR (`do_ocr = True`), batched in 10-page chunks when page count exceeds 10.
 - **Upload validation:** Enforces configurable limits on file count (`10`), per-file size (`25 MiB`), total batch/request size (`100 MiB`), PDF page count (`100`), image dimensions (`10,000 × 10,000`), and extracted Markdown size (`10 MiB`). Rejects empty files, unsupported extensions, password-protected/encrypted/malformed/0-page PDFs, corrupted images, and MIME/extension mismatches using header magic-byte checks and an incremental UTF-8 decoder.
 - **Structure-aware chunking:** Uses Docling `HybridChunker(merge_peers=True)` with the `BAAI/bge-base-en-v1.5` Hugging Face tokenizer capped at `512` tokens, storing `chunker.contextualize(chunk)` text alongside its 768-dimensional embedding.
-- **In-process background ingestion:** Validates uploaded files before registering a single FastAPI `BackgroundTasks` job (`ingestion_pipeline`). Staged files under `upload_files/{job_id}/` are removed in the ingestion task's `finally` block.
+- **In-process background ingestion:** Validates uploaded files before registering a single FastAPI `BackgroundTasks` job (`ingestion_pipeline`). Files are staged under `upload_files/{job_id}/{index}/{filename}` (preventing duplicate-basename collisions); validation failures delete the job's staging directory via `shutil.rmtree`, and processed files are unlinked in the ingestion task's `finally` block.
 
 ### Retrieval & Generation
-- **Hybrid retrieval:** Runs job-scoped dense cosine-distance search (`distance < 0.5`, top 20) and English full-text search (`websearch_to_tsquery('english', query)`, ordered by `ts_rank_cd`, top 20) sequentially against PostgreSQL.
+- **Hybrid retrieval:** Runs job-scoped dense cosine-distance search (`distance < 0.5`, top 20, with `SET LOCAL hnsw.ef_search = 100`, `SET LOCAL hnsw.iterative_scan = 'strict_order'`, and `load_only` to skip fetching embedding vectors) and English full-text search (`websearch_to_tsquery('english', query)`, ordered by `ts_rank_cd`, top 20) sequentially against PostgreSQL.
 - **Reciprocal Rank Fusion:** Merges both candidate lists on chunk ID using zero-based ranks (`1.0 / (60 + rank)`), preserving first-seen order on ties.
 - **Cross-encoder reranking:** Scores up to 20 fused candidates with `cross-encoder/ms-marco-MiniLM-L6-v2` and forwards up to 5 chunks to the LLM.
 - **Explicit abstention & retry handling:** Returns a fixed no-evidence message without calling Groq when retrieval yields no chunks. Retries Groq calls up to 3 times with exponential backoff (1–8 s via `tenacity`); exhausted retries and `groq.APIError` return `502 PROVIDER_ERROR`. Q&A database errors return a generic `500 DATABASE_ERROR`.
@@ -53,7 +53,7 @@ This is a **prototype** with important caveats: answers can still be incorrect o
 - **Startup config checks & demo guard:** `frontend/instrumentation.ts` fails startup if `BACKEND_API_URL` or `BACKEND_API_KEY` is missing, or if `NEXT_PUBLIC_DEMO_MODE=true` when `NODE_ENV=production`.
 
 ### Evaluation & CI
-- **Unit tests:** 19 `pytest` tests covering upload validation, PDF/image parser errors, RRF rank conventions/ties, empty-retrieval abstention, provider retry exhaustion, and sanitized retrieval DB errors.
+- **Unit & route tests:** 34 collected `pytest` cases (32 test functions across 6 files) covering upload validation, PDF/image parser errors, extracted-text limit messages, upload route regressions and request-body size limiting, API auth/ownership/status guards, RRF rank conventions/ties, empty-retrieval abstention, provider retry exhaustion, sanitized retrieval DB errors, and HNSW iterative-scan query setup. Frontend includes 2 Node built-in unit tests (`npm test`) for accepted extensions, file classification, and limit constants.
 - **Retrieval ablation harness:** `eval/run.py` benchmarks vector-only, keyword-only, vector-first deduplicated union, RRF, vector-first + rerank, and RRF + rerank across committed synthetic corpora (`v1` and `v2`), writing Recall@5, MRR, and per-stage mean latency to JSON.
 - **Deployment smoke script:** `frontend/scripts/deployment-smoke.mjs` runs an end-to-end upload → poll → Q&A check against a live Next.js + FastAPI deployment using `frontend/fixtures/deployment-smoke.txt`.
 - **GitHub Actions CI:** `.github/workflows/ci.yml` runs `uv run ruff check .`, `uv run pytest`, `npm ci`, and `npm run build` on pushes and PRs to `main`.
@@ -93,7 +93,7 @@ graph TD
         Chunks["chunks table (Vector 768 + HNSW, TSVECTOR + GIN)"]
     end
 
-    Disk[("upload_files/{job_id}/")]
+    Disk[("upload_files/{job_id}/{index}/")]
 
     Pages -->|"Same-origin HTTP"| Proxy
     Proxy <--> OwnerCookie
@@ -114,7 +114,7 @@ graph TD
     QnA -->|"Check job ownership & status=Success"| Jobs
     QnA --> Retrieve
     Retrieve -->|"1. Embed query"| Models
-    Retrieve -->|"2. Vector search (cosine < 0.5, limit 20)"| Chunks
+    Retrieve -->|"2. Vector search (HNSW iterative scan, cosine < 0.5, limit 20)"| Chunks
     Retrieve -->|"3. Keyword search (ts_rank_cd, limit 20)"| Chunks
     Retrieve -->|"4. RRF (k=60) + Rerank (top 5)"| Models
     Retrieve -->|"5. Generate answer (or abstain)"| LLM
@@ -136,23 +136,24 @@ graph TD
 
 1. User drops files on `/upload`. Client-side validation (`frontend/lib/format.ts`) checks extension, browser-reported MIME (if present), per-file size (`25 MiB`), file count (`10`), and total batch size (`100 MiB`).
 2. `POST /api/upload-files` forwards multipart `files` to FastAPI `POST /upload-files` with server-side `X-API-KEY` and `X-OWNER-TOKEN`.
-3. FastAPI `limit_request_size` middleware rejects `POST` requests whose `Content-Length` header exceeds `MAX_REQUEST_BYTES` (`413 REQUEST_TOO_LARGE`).
-4. Route handler validates file count (`validate_file_count`), checks non-empty list, inserts a `Jobs` row (`status="Processing"`, `total_files=len(files)`), and loops over every file:
-   - Sanitizes filename via `Path(file.filename).name` and targets `upload_files/{job_id}/{filename}`.
+3. FastAPI `limit_request_size` middleware validates any `Content-Length` header (`400` if non-numeric), rejects `POST` requests whose `Content-Length` exceeds `MAX_REQUEST_BYTES` (`413 REQUEST_TOO_LARGE`), and otherwise buffers and replays the incoming body while enforcing `MAX_REQUEST_BYTES` (`413 REQUEST_TOO_LARGE` for oversized chunked/streaming bodies).
+4. Route handler validates file count (`validate_file_count`), checks non-empty list, inserts a `Jobs` row (`status="Processing"`, `total_files=len(files)`), and loops over every file with index `index`:
+   - Sanitizes filename via `Path(file.filename or "upload").name or "upload"` and targets `upload_files/{job_id}/{index}/{filename}` so duplicate basenames in one batch do not collide.
    - Calls `validate_upload`, which streams to disk in 1 MiB chunks, enforces `MAX_FILE_BYTES`, rejects 0-byte files, validates extension, detects MIME via magic bytes / UTF-8 scan, and verifies extension-to-MIME match.
-   - Tracks running `total_request_bytes` against `MAX_REQUEST_BYTES`.
+   - Tracks running `total_request_bytes` against `MAX_REQUEST_BYTES` (unlinking the file and raising `BatchTooLargeError` if exceeded).
+   - On any `HTTPException` or unexpected error during validation/staging, deletes `upload_files/{job_id}` via `shutil.rmtree`, appends `{"filename": filename, "error": ...}` to `job.failed_files`, sets `job.status = "Failed"`, commits, and re-raises (`InternalServerError` for unexpected exceptions).
 5. Calls `validate_batch_size(total_request_bytes)`, registers `background_tasks.add_task(ingestion_pipeline, staged_files)`, and returns `{"job_id": ..., "message": "Files uploaded successfully"}`.
-6. For each staged file, `ingestion_pipeline`:
+6. For each staged file, `ingestion_pipeline` (deriving `job_id = filepath.parents[1].name`):
    - Routes `.pdf` to `pdf_pipeline`: validates readability, password protection, encryption metadata, page count (`1..MAX_PDF_PAGES`), touches page 0 with PyMuPDF (`fitz`), then converts via Docling with `PyPdfiumDocumentBackend` and EasyOCR. PDFs over 10 pages are converted in 10-page ranges. Extracted Markdown UTF-8 byte length is accumulated across batches and checked against `MAX_EXTRACTED_TEXT_BYTES`.
-   - Routes images and `.txt` to `image_and_text_pipeline`: for images, verifies integrity and checks `width <= MAX_IMAGE_WIDTH` and `height <= MAX_IMAGE_HEIGHT` with Pillow, converts with default `DocumentConverter()`, and checks Markdown byte length against `MAX_EXTRACTED_TEXT_BYTES`.
+   - Routes images and `.txt` to `image_and_text_pipeline`: for images, verifies integrity and checks `width <= MAX_IMAGE_WIDTH` and `height <= MAX_IMAGE_HEIGHT` with Pillow, converts with default `DocumentConverter()` (wrapping image conversion errors in `CorruptedImageError`), and checks Markdown byte length against `MAX_EXTRACTED_TEXT_BYTES`.
    - Chunks via `generate_chunks` (`HybridChunker`, 512 tokens, `merge_peers=True`), contextualizes each chunk with `chunker.contextualize(chunk)`, embeds the batch with `BAAI/bge-base-en-v1.5`, and inserts `Chunks` rows.
    - On success: increments `job.succeeded`; sets `job.status = "Success"` when `job.succeeded == job.total_files`.
-   - On exception: appends `{"filename": filename, "error": str(e)}` to `job.failed_files`, sets `job.status = "Failed"`, commits, and re-raises (stopping processing of any remaining files in the batch).
-   - In `finally`: unlinks the staged file from `upload_files/{job_id}/`.
+   - On exception: appends `{"filename": filename, "error": str(e)}` to `job.failed_files`, sets `job.status = "Failed"`, commits, and re-raises (re-raising `HTTPException` directly or `DatabaseError` otherwise, stopping processing of any remaining files in the batch).
+   - In `finally`: unlinks the staged file (`filepath.unlink(missing_ok=True)`) from `upload_files/{job_id}/{index}/`.
 
 ### 2. Status Polling
 
-- `/upload` polls `GET /api/status/{jobId}` immediately and then every `1500 ms` (tolerating up to 4 consecutive transient failures before surfacing an error).
+- `/upload` polls `GET /api/status/{jobId}` immediately and then every `1500 ms` (tolerating up to 5 consecutive transient failures before surfacing an error).
 - `GET /status/{job_id}` verifies ownership (`get_job_or_403`) and returns `JobStatusResponse` with computed `progress = int((succeeded / total_files) * 100)` (`100` on `Success`, `0` or partial on `Processing`/`Failed`).
 - On completion, the client stores `context_job_id` in a 7-day cookie and navigates to `/chat` after `1200 ms`.
 
@@ -172,7 +173,7 @@ sequenceDiagram
     API->>DB: get_job_or_403 (verify owner_token & status == "Success")
     API->>Models: embedder.generate_embeddings(query)
     API->>DB: SELECT EXISTS(jobs WHERE job_id = ...)
-    API->>DB: retrieve_vector (cosine_distance < 0.5, LIMIT 20)
+    API->>DB: retrieve_vector (hnsw.ef_search=100, iterative_scan='strict_order', cosine < 0.5, LIMIT 20)
     DB-->>API: vector_results
     API->>DB: retrieve_keyword (websearch_to_tsquery('english'), ts_rank_cd DESC, LIMIT 20)
     DB-->>API: keyword_results
@@ -199,7 +200,7 @@ sequenceDiagram
 ### Backend (`pyproject.toml`, `dockerfile`)
 | Technology | Purpose | Version / Spec |
 |---|---|---|
-| Python | Runtime (`.python-version` is `3.14`; `dockerfile` uses `python:3.12-slim`) | `>=3.12` |
+| Python | Runtime (`.python-version` is `3.14`; `dockerfile` uses `python:3.14-slim`) | `>=3.12` |
 | `uv` | Dependency management and lockfile (`uv.lock`) | Latest image in Docker |
 | FastAPI | Async web framework & OpenAPI | `>=0.136.3` |
 | Uvicorn | ASGI server | `>=0.49.0` |
@@ -210,16 +211,15 @@ sequenceDiagram
 | `pgvector` (Python) | SQLAlchemy `Vector(768)` type | `>=0.4.2` |
 | Docling | Multi-format document conversion & `HybridChunker` | `>=2.100.0` |
 | EasyOCR | OCR engine used by Docling PDF pipeline | `>=1.7.2` |
-| PyMuPDF (`fitz`) | PDF integrity, encryption, and page-count checks | `>=1.27.2.3` |
+| PyMuPDF (`fitz`) | PDF integrity, encryption, and page-count checks (also listed in `dev` group) | `>=1.27.2.3` |
+| Pillow | Image integrity and dimension checks (`image_and_text_pipeline`) | `>=12.2.0` |
 | SentenceTransformers | Local embedding (`BAAI/bge-base-en-v1.5`) & reranking (`cross-encoder/ms-marco-MiniLM-L6-v2`) | `>=5.5.1` |
 | Transformers | Hugging Face tokenizer for `HybridChunker` | `>=5.8.1` |
 | LangChain & `langchain-groq` | Prompt template and Groq chat client | `>=1.3.9` / `>=1.1.3` |
 | Tenacity | Retry with exponential backoff for LLM calls | `>=9.1.4` |
 | SlowAPI | In-memory per-IP rate limiting | `>=0.1.10` |
 | `aiofiles` / `python-multipart` | Async upload streaming & multipart parsing | `>=25.1.0` / `>=0.0.32` |
-| Dev: `pytest`, `pytest-asyncio`, `httpx`, `pillow`, `ruff` | Testing and linting | See `pyproject.toml` |
-
-> **Note:** `boto3>=1.43.83` is listed in `pyproject.toml` but is not currently imported anywhere in the repository. `pillow` is listed under `dev` dependencies in `pyproject.toml` and imported at runtime in `app/services/pipelines.py` (it is available transitively via Docling/EasyOCR).
+| Dev: `pytest`, `pytest-asyncio`, `httpx`, `pymupdf`, `ruff` | Testing and linting | See `pyproject.toml` |
 
 ### Frontend (`frontend/package.json`)
 | Technology | Purpose | Version |
@@ -245,7 +245,7 @@ Context-Engine/
 ├── uv.lock                              # Locked Python dependencies
 ├── .python-version                      # Local Python version pin (3.14)
 ├── .env.example                         # Backend environment variable template
-├── dockerfile                           # Backend container image (python:3.12-slim + cached models)
+├── dockerfile                           # Backend container image (python:3.14-slim + cached models)
 ├── docker-compose.yml                   # db (pgvector:pg16), backend, frontend services
 ├── alembic.ini                          # Alembic configuration
 ├── alembic/
@@ -274,14 +274,16 @@ Context-Engine/
 │   │   ├── v1/                          # corpus.jsonl (36 chunks), questions.jsonl (20 questions)
 │   │   └── v2/                          # corpus.jsonl (150 chunks), questions.jsonl (200 questions), documents/ (50 .txt)
 │   └── results/
-│       ├── v1-latest.json               # Recorded v1 retrieval ablation output
-│       └── v2-latest.json               # Recorded v2 retrieval ablation output
+│       ├── v1-latest.json               # Recorded v1 retrieval ablation output (pre-HNSW)
+│       └── v2-latest.json               # Recorded v2 retrieval ablation output (HNSW + load_only, pre-iterative_scan)
 ├── tests/
 │   ├── conftest.py                      # Default test environment variables
+│   ├── test_api_routes.py               # Auth headers, /status 403/200, /qna guards, /upload-files count limit
 │   ├── test_file_validator.py           # Empty, extension, spoofed MIME, size boundary, interrupted read
-│   ├── test_upload_validation.py        # File count, batch size, malformed PDF/image, oversized image
+│   ├── test_upload_route_regressions.py # Failed upload cleanup, duplicate basenames, request-body size limiting
+│   ├── test_upload_validation.py        # File count, batch size, malformed PDF/image, oversized image, extracted-text limit message
 │   ├── test_retrieval_utils.py          # RRF zero-based rank, duplicates, tie ordering
-│   └── test_rag_failure_behavior.py     # Empty retrieval abstention, provider retry exhaustion, DB error masking
+│   └── test_rag_failure_behavior.py     # Empty retrieval abstention, provider retry exhaustion, DB error masking, HNSW iterative scan
 ├── frontend/
 │   ├── app/
 │   │   ├── page.tsx                     # Session resume or redirect to /upload
@@ -299,6 +301,8 @@ Context-Engine/
 │   │   ├── cookies.ts                   # Client cookie helpers (context_job_id)
 │   │   ├── format.ts                    # Accepted extensions/MIME map & upload limit constants
 │   │   └── server/backend.ts            # server-only proxy helper & HttpOnly owner token cookie
+│   ├── __tests__/
+│   │   └── format.test.mjs              # Node unit tests for accepted extensions, fileKind, formatBytes, and limits
 │   ├── instrumentation.ts               # Startup env var & demo-mode guard
 │   ├── scripts/deployment-smoke.mjs     # End-to-end live deployment smoke test
 │   ├── fixtures/deployment-smoke.txt    # Smoke-test document fixture (code: CE-SMOKE-2026)
@@ -306,7 +310,8 @@ Context-Engine/
 │   ├── dockerfile                       # Multi-stage node:20-alpine production image
 │   └── package.json                     # npm dependencies & scripts (package-lock.json locked)
 ├── .github/workflows/ci.yml             # CI: ruff check, pytest, npm ci, npm run build
-├── upload_files/                        # Temporary staging dir during ingestion
+├── PRODUCTION_READINESS.md              # Portfolio readiness audit snapshot (2026-12-20)
+├── upload_files/                        # Temporary staging dir ({job_id}/{index}/{filename}) during ingestion
 └── LICENSE                              # MIT License
 ```
 
@@ -317,11 +322,11 @@ Context-Engine/
 ### Prerequisites
 - **Option A (Docker Compose):** Docker with Compose v2, plus a Groq API key.
 - **Option B (Local Development):**
-  - Python `>=3.12` (`.python-version` specifies `3.14`; Docker builds with `3.12`)
+  - Python `>=3.12` (`.python-version` and `dockerfile` both use `3.14`)
   - [`uv`](https://docs.astral.sh/uv/)
   - Node.js `>=20` (`frontend/dockerfile` uses `node:20-alpine`; CI uses Node `22`)
   - PostgreSQL 16 with the `pgvector` extension installed and enabled
-  - System libraries for OpenCV/EasyOCR/PyMuPDF on Linux (the backend Dockerfile installs `libgl1`, `libglib2.0-0`, `curl`, and `libmagic1` — note `libmagic1` is not actually required by current Python code)
+  - System libraries for OpenCV/EasyOCR/PyMuPDF on Linux (the backend Dockerfile installs `libgl1`, `libglib2.0-0`, and `curl`)
   - Network/cache access on first run to download `BAAI/bge-base-en-v1.5` and `cross-encoder/ms-marco-MiniLM-L6-v2` from Hugging Face
   - A Groq API key from [console.groq.com](https://console.groq.com/keys)
 
@@ -344,6 +349,7 @@ Context-Engine/
    GROQ_API_KEY=gsk_your_groq_api_key
    GROQ_MODEL=openai/gpt-oss-120b
    API_KEY=your_secure_api_key
+   CORS_ORIGINS=https://context-engine-alpha.vercel.app,http://localhost:3000
    ```
    Replace the example database password before exposing PostgreSQL beyond localhost.
 
@@ -402,6 +408,7 @@ Context-Engine/
 | `GROQ_API_KEY` | Yes | — | Groq API key passed to `ChatGroq`. |
 | `GROQ_MODEL` | Yes | — | Groq model identifier (`.env.example` sets `openai/gpt-oss-120b`). |
 | `API_KEY` | Yes | — | Shared secret checked against incoming `X-API-KEY` header. |
+| `CORS_ORIGINS` | No | `https://context-engine-alpha.vercel.app,http://localhost:3000` | Comma-separated allowed CORS origins parsed in `main.py`. |
 | `MAX_REQUEST_BYTES` | No | `104857600` (100 MiB) | Max `POST` `Content-Length` and total uploaded batch size. |
 | `MAX_FILE_BYTES` | No | `26214400` (25 MiB) | Max size per uploaded file. |
 | `MAX_FILE_COUNT` | No | `10` | Max number of files per upload request. |
@@ -438,6 +445,7 @@ Context-Engine/
 | Run backend locally | `uv run uvicorn main:app --reload --port 8000` | OpenAPI docs: `http://localhost:8000/docs` |
 | Run frontend dev server | `cd frontend && npm run dev` | `http://localhost:3000` |
 | Build & start frontend prod | `cd frontend && npm run build && npm run start` | Runs `instrumentation.ts` startup checks |
+| Run frontend unit tests | `cd frontend && npm test` | Runs `node --test __tests__/*.test.mjs` |
 | Run deployment smoke test | `cd frontend && SMOKE_BASE_URL=http://localhost:3000 npm run smoke:deployment` | Fails if `NEXT_PUBLIC_DEMO_MODE=true` or if response returns no sources |
 
 Background ingestion runs inside the FastAPI process via `BackgroundTasks`; there is no separate worker process or queue service to start.
@@ -546,8 +554,8 @@ All typed errors return:
 
 | HTTP | Error Code(s) |
 |---|---|
-| `400` | `EMPTY_UPLOAD`, `EMPTY_FILE` |
-| `401` | `INVALID_API_KEY` |
+| `400` | `EMPTY_UPLOAD`, `EMPTY_FILE` (plus plain-string `"Invalid Content-Length header."` from `limit_request_size`) |
+| `401` | `INVALID_API_KEY` (or missing `X-API-KEY` / `X-OWNER-TOKEN` header) |
 | `403` | `JOB_NOT_FOUND_OR_FORBIDDEN` |
 | `404` | `JOB_NOT_FOUND` (internal retrieval check if job row disappears) |
 | `409` | `JOB_PROCESSING`, `JOB_FAILED` |
@@ -599,7 +607,7 @@ erDiagram
 - `ix_chunks_embedding_hnsw`: HNSW index on `chunks.embedding` added in revision `3b7c91d42e6a` (`postgresql_using="hnsw"`, `m=16`, `ef_construction=64`, `vector_cosine_ops`).
 
 ### Data Lifecycle
-- Incoming files are streamed to `upload_files/{job_id}/{filename}` during upload validation and deleted in `ingestion_pipeline`'s `finally` block after each file is processed (or fails).
+- Incoming files are streamed to `upload_files/{job_id}/{index}/{filename}` during upload validation. Upload validation failures remove `upload_files/{job_id}` via `shutil.rmtree`; during background ingestion, each file is unlinked in `ingestion_pipeline`'s `finally` block after processing (leaving empty subdirectories).
 - No chunk deletion or job-TTL cleanup endpoint exists in the current codebase; rows remain in PostgreSQL indefinitely unless removed manually.
 - In `eval/run.py`, re-running deletes and re-seeds only the dedicated `eval-corpus-v2` job rows and chunks.
 
@@ -614,20 +622,27 @@ uv run ruff check .
 uv run pytest
 ```
 
-Frontend build check:
+Frontend build and unit test checks:
 ```bash
 cd frontend
 npm ci
 npm run build
+npm test
 ```
 
-The `tests/` directory contains **19 tests** across 4 files (no live PostgreSQL or Groq service required; `tests/conftest.py` sets dummy env vars):
-- `tests/test_file_validator.py` (6): empty file, unsupported extension, spoofed MIME/extension, exact 25 MiB boundary, over-limit file, interrupted upload cleanup.
-- `tests/test_upload_validation.py` (7): file count limit, exact/over batch boundary, mixed valid+invalid validation helper check, malformed PDF, oversized image, malformed image.
-- `tests/test_retrieval_utils.py` (3): zero-based rank scoring, duplicate chunk ID accumulation across lists, tie-breaking by first-seen order.
-- `tests/test_rag_failure_behavior.py` (3): deterministic no-evidence abstention without calling Groq, `RetryError` → `502 PROVIDER_ERROR`, `SQLAlchemyError` → generic `500 DATABASE_ERROR`.
+*(Note: `.github/workflows/ci.yml` currently runs `npm ci` and `npm run build` for the frontend, not `npm test`.)*
 
-There are currently no automated API route lifecycle/ownership tests, database integration tests, Docling full-parse tests, or frontend unit tests (`frontend/__tests__/` is empty).
+The `tests/` directory contains **34 collected `pytest` cases** (32 test functions across 6 files; no live PostgreSQL or Groq service required because `tests/conftest.py` sets dummy env vars):
+- `tests/test_api_routes.py` (6): invalid/missing auth headers, `GET /status/{job_id}` `403`/`200` contract, `POST /qna` ownership and status guards (`403`, `409`), and `POST /upload-files` file-count limit (`413`).
+- `tests/test_file_validator.py` (6): empty file, unsupported extension, spoofed MIME/extension, exact 25 MiB boundary, over-limit file, interrupted upload cleanup.
+- `tests/test_upload_route_regressions.py` (5): failed upload marks job `Failed` and deletes staged files, duplicate basenames get distinct staging paths, chunked/streaming body size limiting and replay, malformed `Content-Length` returns `400`, under-limit body replay.
+- `tests/test_upload_validation.py` (10): file count limit, exact/over batch boundary, mixed valid+invalid validation helper check, malformed PDF, oversized image, malformed image, and parametrized `FileContentTooLargeError` limit reporting (single-page PDF, batched PDF, `.txt`).
+- `tests/test_retrieval_utils.py` (3): zero-based rank scoring, duplicate chunk ID accumulation across lists, tie-breaking by first-seen order.
+- `tests/test_rag_failure_behavior.py` (4): deterministic no-evidence abstention without calling Groq, `RetryError` → `502 PROVIDER_ERROR`, `SQLAlchemyError` → generic `500 DATABASE_ERROR`, and `retrieve_vector` enabling `hnsw.ef_search = 100` and `hnsw.iterative_scan = 'strict_order'`.
+
+The `frontend/__tests__/` directory contains **2 Node unit tests** in `format.test.mjs` covering `.doc` rejection, accepted extensions/MIME checks, `fileKind`, `formatBytes`, and upload limit constants.
+
+There are currently no live database integration tests, Docling full-parse tests, or browser/component E2E tests.
 
 ### Retrieval Ablation (`eval/run.py`)
 `eval/run.py` benchmarks 6 ranking variants on the committed synthetic corpus currently targeted by the script (`eval/corpora/v2`, job ID `eval-corpus-v2`).
@@ -647,9 +662,11 @@ Settings used by the runner:
 - RRF: `k=60`, zero-based rank indexing
 - Reranker: `cross-encoder/ms-marco-MiniLM-L6-v2` over top `20` candidates, returning top `5`
 
-> **Timing note:** Both committed result files (`eval/results/v1-latest.json` and `eval/results/v2-latest.json`) were recorded on `2026-12-22`, **before** the HNSW index migration (`3b7c91d42e6a`, dated `2026-12-23`). Re-running `eval/run.py` after upgrading to head will reflect HNSW-indexed vector queries.
+> **Timing note:**
+> - `eval/results/v1-latest.json` (`2026-12-22T18:04:16Z`) was recorded **before** the HNSW index migration (`3b7c91d42e6a`) and `load_only` column projection.
+> - `eval/results/v2-latest.json` (`2026-12-22T21:34:25Z`) was recorded **after** adding the HNSW index (`3b7c91d42e6a`) and `load_only(...)` in `retrieve_vector`, and **before** `SET LOCAL hnsw.ef_search = 100` and `SET LOCAL hnsw.iterative_scan = 'strict_order'` were added to `app/services/retrieval_stages.py`. Re-running `eval/run.py` will reflect iterative HNSW scans.
 
-#### Measured Results — Corpus `v2` (`eval/results/v2-latest.json`, `2026-12-22T21:03:59Z`)
+#### Measured Results — Corpus `v2` (`eval/results/v2-latest.json`, `2026-12-22T21:34:25Z`)
 150 synthetic chunks (50 `.txt` documents in `eval/corpora/v2/documents/`), 200 questions (**157 answerable / strong**, 23 weak, 20 none). Recall@5 and MRR are means across the 157 answerable questions; latencies are means across all 200 questions.
 
 | Variant | Recall@5 | MRR |
@@ -663,13 +680,13 @@ Settings used by the runner:
 
 | Stage | Mean latency (ms/question) |
 |---|---:|
-| Query embedding | `38.51` |
-| Vector search (pre-HNSW) | `917.39` |
-| Keyword search | `107.15` |
+| Query embedding | `37.46` |
+| Vector search (HNSW + `load_only`, pre-`iterative_scan`) | `367.54` |
+| Keyword search | `108.88` |
 | Vector-first union | `0.03` |
 | RRF | `0.03` |
-| Rerank vector-first union | `297.40` |
-| Rerank RRF candidates | `299.57` |
+| Rerank vector-first union | `303.47` |
+| Rerank RRF candidates | `304.79` |
 
 #### Measured Results — Corpus `v1` (`eval/results/v1-latest.json`, `2026-12-22T18:04:16Z`)
 36 synthetic chunks, 20 questions (**16 answerable / strong**, 3 weak, 1 none). `eval/run.py` is currently hardcoded to `v2` (no CLI flag selects `v1`).
@@ -702,27 +719,22 @@ Settings used by the runner:
 
 ## Limitations and Future Improvements
 
-### Current Limitations & Known Bugs
-- **Upload validation error handler bug (`main.py` lines 130 & 153):** In both `except` blocks inside `upload_file`, `db.execute(select(Jobs).where(Jobs.job_id == job_id)).scalars().first()` calls `.scalars()` on the unawaited coroutine instead of `(await db.execute(...)).scalars().first()`. When a file fails validation after the `Jobs` row is created, this raises `AttributeError` instead of updating `job.status = "Failed"` and returning the typed `HTTPException`.
-- **Orphan staged files on batch validation error:** `main.py` validates all files before scheduling `ingestion_pipeline`, so no task runs if a later file fails, but previously staged files in `staged_files` are not unlinked on failure.
-- **`FileContentTooLargeError` message argument (`app/services/pipelines.py` lines 114, 123, & 159):** Raises `FileContentTooLargeError(filename, total_size)` / `size`, passing the actual extracted size into the `maximum_bytes` parameter of the error message.
-- **Exception strings in ingestion failures:** `ingestion_pipeline` records `str(e)` in `job.failed_files`, which is surfaced through `GET /status/{job_id}` and `409 JOB_FAILED` on `POST /qna`.
+### Current Limitations & Known Issues
+- **Job row created before upload validation finishes:** `main.py` inserts the `Jobs` row before validating each file in the batch. Failed batches clean up `upload_files/{job_id}` via `shutil.rmtree` and mark the job `Failed`, leaving a failed job record in PostgreSQL.
+- **In-memory `POST` body buffering:** `limit_request_size` buffers incoming `POST` body chunks (up to `MAX_REQUEST_BYTES`) in memory before replaying them to FastAPI so chunked/streaming requests are size-checked.
+- **Empty staging directories left after ingestion:** `ingestion_pipeline`'s `finally` block calls `filepath.unlink(missing_ok=True)` per file, which leaves empty `upload_files/{job_id}/{index}/` directories on disk.
+- **Exception strings in failure records:** `upload_file` and `ingestion_pipeline` store `str(exc.detail)` / `str(e)` in `job.failed_files`, which is surfaced through `GET /status/{job_id}` and `409 JOB_FAILED` on `POST /qna`.
 - **No partial-success job state:** One file failing during ingestion sets `job.status = "Failed"` and stops processing remaining files in the batch; any chunks already written for earlier files cannot be queried via `POST /qna`.
 - **In-process background work & rate limits:** Ingestion uses FastAPI `BackgroundTasks` (not durable across restarts), and SlowAPI rate limits are in-memory per process.
 - **No weak-evidence abstention threshold:** Empty retrieval abstains deterministically, but weak vector/keyword hits below the `0.5` cosine-distance cutoff still invoke Groq.
-- **Source attribution vs. UI wording:** `llm_service.py` returns every reranked chunk (`filename`, `chunk_id`) supplied in the prompt rather than verifying which chunks the answer cites. `frontend/components/chat/message-bubble.tsx` still labels this section `"Cited Sources"`, and `SourceItem.page` is never populated by the backend.
-- **Minor UI mismatches:**
-  - `frontend/app/upload/page.tsx` lists `DOC` in the dropzone caption, though `.doc` is not accepted by `frontend/lib/format.ts` or `app/utils/file_validator.py`.
-  - `frontend/components/processing-view.tsx` animates simulated progress when backend `progress` is `0`.
-  - `frontend/components/demo-mode-banner.tsx` states *"responses may be simulated"*, whereas `frontend/.env.example` notes `NEXT_PUBLIC_DEMO_MODE` is UI labeling only.
-- **Hardcoded CORS & English-only FTS:** `main.py` hardcodes `allow_origins` to `https://context-engine-alpha.vercel.app` and `http://localhost:3000`; full-text indexing/querying is hardcoded to `'english'`.
+- **Source attribution is chunk-level retrieval, not validated citations:** `llm_service.py` returns every reranked chunk (`filename`, `chunk_id`) supplied in the prompt rather than verifying which chunks the answer actually cites. The UI accurately labels these `"Retrieved Sources"`; `SourceItem.page` remains an optional frontend field that is never populated by the backend.
+- **English-only FTS:** Full-text indexing (`chunk_tsv`) and querying (`websearch_to_tsquery`) are hardcoded to `'english'`.
 - **No parser timeout or data-retention cleanup:** Docling/EasyOCR conversion has no timeout guard, and there is no API or scheduled job to delete old `jobs` / `chunks` rows.
 - **No DB foreign key on `chunks.job_id`:** Referential integrity between `chunks` and `jobs` is enforced only in application code.
-- **Minor repo hygiene items:** Unused `boto3` dependency in `pyproject.toml`; `.python-version` (`3.14`) differs from `dockerfile` (`python:3.12-slim`); `libmagic1` installed in `dockerfile` though `python-magic` is unused; `frontend/components/owner-token-provider.tsx` is a no-op pass-through.
+- **CI & minor repo notes:** `.github/workflows/ci.yml` does not yet run `npm test`; `frontend/lib/api.ts` exports a no-op `getAuthHeaders` helper; `PRODUCTION_READINESS.md` is a dated (`2026-12-20`) audit snapshot whose status predates later fixes and evaluations.
 
 ### Planned / Potential Improvements (Not Implemented)
-- Fix the missing `await` in `main.py`'s upload exception handlers and unlink already-staged files when batch validation fails.
-- Pass `settings.max_extracted_text_bytes` to `FileContentTooLargeError` and sanitize `failed_files` error messages.
-- Introduce request-local validated chunk citations (e.g., `[S1]`) and rename the UI label to distinguish retrieved chunks from validated citations.
-- Re-run `eval/run.py` against the HNSW-indexed schema (`3b7c91d42e6a`) and complete manual review of answer correctness, citations, and weak/unanswerable abstention.
-- Add API lifecycle/ownership tests, database integration tests, and lightweight frontend contract tests.
+- Re-run `eval/run.py` with `SET LOCAL hnsw.ef_search = 100` and `SET LOCAL hnsw.iterative_scan = 'strict_order'` enabled, and complete manual review of answer correctness, citations, and weak/unanswerable abstention.
+- Introduce request-local validated chunk citations (e.g., `[S1]`) mapped to exact prompt chunks instead of returning all retrieved chunks.
+- Sanitize `failed_files` error messages, remove empty `upload_files/{job_id}/` directories after ingestion completes, and consider avoiding `Jobs` row creation until batch validation succeeds.
+- Add `npm test` to `.github/workflows/ci.yml`, plus database integration tests and full Docling parsing tests.
