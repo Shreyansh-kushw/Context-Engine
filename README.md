@@ -274,7 +274,7 @@ Context-Engine/
 │   │   ├── v1/                          # corpus.jsonl (36 chunks), questions.jsonl (20 questions)
 │   │   └── v2/                          # corpus.jsonl (150 chunks), questions.jsonl (200 questions), documents/ (50 .txt)
 │   └── results/
-│       ├── v1-latest.json               # Recorded v1 retrieval ablation output (pre-HNSW)
+│       ├── v1-latest.json               # Recorded v1 retrieval ablation output (HNSW + load_only + iterative_scan)
 │       └── v2-latest.json               # Recorded v2 retrieval ablation output (HNSW + load_only, pre-iterative_scan)
 ├── tests/
 │   ├── conftest.py                      # Default test environment variables
@@ -660,8 +660,8 @@ Settings used by the runner:
 - Reranker: `cross-encoder/ms-marco-MiniLM-L6-v2` over top `20` candidates, returning top `5`
 
 > **Timing note:**
-> - `eval/results/v1-latest.json` (`2026-12-22T18:04:16Z`) was recorded **before** the HNSW index migration (`3b7c91d42e6a`) and `load_only` column projection.
-> - `eval/results/v2-latest.json` (`2026-12-22T21:34:25Z`) was recorded **after** adding the HNSW index (`3b7c91d42e6a`) and `load_only(...)` in `retrieve_vector`, and **before** `SET LOCAL hnsw.ef_search = 100` and `SET LOCAL hnsw.iterative_scan = 'strict_order'` were added to `app/services/retrieval_stages.py`. Re-running `eval/run.py` will reflect iterative HNSW scans.
+> - `eval/results/v1-latest.json` (`2026-12-23T06:15:58Z`) was recorded with the HNSW index (`3b7c91d42e6a`), `load_only(...)`, `SET LOCAL hnsw.ef_search = 100`, and `SET LOCAL hnsw.iterative_scan = 'strict_order'` enabled.
+> - `eval/results/v2-latest.json` (`2026-12-22T21:34:25Z`) was recorded **after** adding the HNSW index (`3b7c91d42e6a`) and `load_only(...)` in `retrieve_vector`, and **before** `SET LOCAL hnsw.ef_search = 100` and `SET LOCAL hnsw.iterative_scan = 'strict_order'` were added to `app/services/retrieval_stages.py`. Re-running `eval/run.py` will reflect iterative HNSW scans for `v2`.
 
 #### Measured Results — Corpus `v2` (`eval/results/v2-latest.json`, `2026-12-22T21:34:25Z`)
 150 synthetic chunks (50 `.txt` documents in `eval/corpora/v2/documents/`), 200 questions (**157 answerable / strong**, 23 weak, 20 none). Recall@5 and MRR are means across the 157 answerable questions; latencies are means across all 200 questions.
@@ -685,7 +685,7 @@ Settings used by the runner:
 | Rerank vector-first union | `303.47` |
 | Rerank RRF candidates | `304.79` |
 
-#### Measured Results — Corpus `v1` (`eval/results/v1-latest.json`, `2026-12-22T18:04:16Z`)
+#### Measured Results — Corpus `v1` (`eval/results/v1-latest.json`, `2026-12-23T06:15:58Z`)
 36 synthetic chunks, 20 questions (**16 answerable / strong**, 3 weak, 1 none). `eval/run.py` is currently hardcoded to `v2` (no CLI flag selects `v1`).
 
 | Variant | Recall@5 | MRR |
@@ -699,13 +699,13 @@ Settings used by the runner:
 
 | Stage | Mean latency (ms/question) |
 |---|---:|
-| Query embedding | `36.41` |
-| Vector search (pre-HNSW) | `826.87` |
-| Keyword search | `121.25` |
+| Query embedding | `33.73` |
+| Vector search (HNSW + `load_only` + `iterative_scan`) | `710.52` |
+| Keyword search | `136.77` |
 | Vector-first union | `0.02` |
-| RRF | `0.03` |
-| Rerank vector-first union | `213.13` |
-| Rerank RRF candidates | `216.64` |
+| RRF | `0.02` |
+| Rerank vector-first union | `196.84` |
+| Rerank RRF candidates | `194.16` |
 
 **Evaluation caveats:**
 - Both corpora are synthetic and inserted directly as chunks without going through Docling/OCR or runtime chunking.
