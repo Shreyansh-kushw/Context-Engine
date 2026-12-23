@@ -275,7 +275,7 @@ Context-Engine/
 │   │   └── v2/                          # corpus.jsonl (150 chunks), questions.jsonl (200 questions), documents/ (50 .txt)
 │   └── results/
 │       ├── v1-latest.json               # Recorded v1 retrieval ablation output (HNSW + load_only + iterative_scan)
-│       └── v2-latest.json               # Recorded v2 retrieval ablation output (HNSW + load_only, pre-iterative_scan)
+│       └── v2-latest.json               # Recorded v2 retrieval ablation output (HNSW + load_only + iterative_scan)
 ├── tests/
 │   ├── conftest.py                      # Default test environment variables
 │   ├── test_api_routes.py               # Auth headers, /status 403/200, /qna guards, /upload-files count limit
@@ -659,11 +659,9 @@ Settings used by the runner:
 - RRF: `k=60`, zero-based rank indexing
 - Reranker: `cross-encoder/ms-marco-MiniLM-L6-v2` over top `20` candidates, returning top `5`
 
-> **Timing note:**
-> - `eval/results/v1-latest.json` (`2026-12-23T06:15:58Z`) was recorded with the HNSW index (`3b7c91d42e6a`), `load_only(...)`, `SET LOCAL hnsw.ef_search = 100`, and `SET LOCAL hnsw.iterative_scan = 'strict_order'` enabled.
-> - `eval/results/v2-latest.json` (`2026-12-22T21:34:25Z`) was recorded **after** adding the HNSW index (`3b7c91d42e6a`) and `load_only(...)` in `retrieve_vector`, and **before** `SET LOCAL hnsw.ef_search = 100` and `SET LOCAL hnsw.iterative_scan = 'strict_order'` were added to `app/services/retrieval_stages.py`. Re-running `eval/run.py` will reflect iterative HNSW scans for `v2`.
+> **Benchmark environment:** Both committed result files (`eval/results/v1-latest.json` and `eval/results/v2-latest.json`) were recorded on `2026-12-23` against a local PostgreSQL/`pgvector` instance with the HNSW index (`3b7c91d42e6a`), `load_only(...)`, `SET LOCAL hnsw.ef_search = 100`, and `SET LOCAL hnsw.iterative_scan = 'strict_order'` enabled.
 
-#### Measured Results — Corpus `v2` (`eval/results/v2-latest.json`, `2026-12-22T21:34:25Z`)
+#### Measured Results — Corpus `v2` (`eval/results/v2-latest.json`, `2026-12-23T06:29:14Z`)
 150 synthetic chunks (50 `.txt` documents in `eval/corpora/v2/documents/`), 200 questions (**157 answerable / strong**, 23 weak, 20 none). Recall@5 and MRR are means across the 157 answerable questions; latencies are means across all 200 questions.
 
 | Variant | Recall@5 | MRR |
@@ -677,15 +675,15 @@ Settings used by the runner:
 
 | Stage | Mean latency (ms/question) |
 |---|---:|
-| Query embedding | `37.46` |
-| Vector search (HNSW + `load_only`, pre-`iterative_scan`) | `367.54` |
-| Keyword search | `108.88` |
-| Vector-first union | `0.03` |
+| Query embedding | `42.30` |
+| Vector search | `4.63` |
+| Keyword search | `1.49` |
+| Vector-first union | `0.02` |
 | RRF | `0.03` |
-| Rerank vector-first union | `303.47` |
-| Rerank RRF candidates | `304.79` |
+| Rerank vector-first union | `321.02` |
+| Rerank RRF candidates | `322.53` |
 
-#### Measured Results — Corpus `v1` (`eval/results/v1-latest.json`, `2026-12-23T06:15:58Z`)
+#### Measured Results — Corpus `v1` (`eval/results/v1-latest.json`, `2026-12-23T06:26:06Z`)
 36 synthetic chunks, 20 questions (**16 answerable / strong**, 3 weak, 1 none). `eval/run.py` is currently hardcoded to `v2` (no CLI flag selects `v1`).
 
 | Variant | Recall@5 | MRR |
@@ -699,13 +697,13 @@ Settings used by the runner:
 
 | Stage | Mean latency (ms/question) |
 |---|---:|
-| Query embedding | `33.73` |
-| Vector search (HNSW + `load_only` + `iterative_scan`) | `710.52` |
-| Keyword search | `136.77` |
+| Query embedding | `32.73` |
+| Vector search | `4.06` |
+| Keyword search | `1.17` |
 | Vector-first union | `0.02` |
 | RRF | `0.02` |
-| Rerank vector-first union | `196.84` |
-| Rerank RRF candidates | `194.16` |
+| Rerank vector-first union | `190.33` |
+| Rerank RRF candidates | `191.21` |
 
 **Evaluation caveats:**
 - Both corpora are synthetic and inserted directly as chunks without going through Docling/OCR or runtime chunking.
@@ -731,7 +729,7 @@ Settings used by the runner:
 - **Minor repo note:** `frontend/lib/api.ts` exports a no-op `getAuthHeaders` helper.
 
 ### Planned / Potential Improvements (Not Implemented)
-- Re-run `eval/run.py` with `SET LOCAL hnsw.ef_search = 100` and `SET LOCAL hnsw.iterative_scan = 'strict_order'` enabled, and complete manual review of answer correctness, citations, and weak/unanswerable abstention.
+- Complete manual review of answer correctness, citations, and weak/unanswerable abstention on the evaluation corpora.
 - Introduce request-local validated chunk citations (e.g., `[S1]`) mapped to exact prompt chunks instead of returning all retrieved chunks.
 - Sanitize `failed_files` error messages, remove empty `upload_files/{job_id}/` directories after ingestion completes, and consider avoiding `Jobs` row creation until batch validation succeeds.
 - Add database integration tests and full Docling parsing tests.
