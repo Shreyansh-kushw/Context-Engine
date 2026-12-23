@@ -42,17 +42,35 @@ export default function UploadPage() {
   const [errorMessage, setErrorMessage] = useState<string | undefined>(undefined)
 
   const pollingRef = useRef<NodeJS.Timeout | null>(null)
+  const redirectTimeoutRef = useRef<NodeJS.Timeout | null>(null)
+  const pollingSessionRef = useRef<number>(0)
   const consecutiveFailuresRef = useRef<number>(0)
 
-  // Polling loop for background task completion
+  const stopPolling = useCallback(() => {
+    pollingSessionRef.current += 1
+    if (pollingRef.current) {
+      clearTimeout(pollingRef.current)
+      pollingRef.current = null
+    }
+    if (redirectTimeoutRef.current) {
+      clearTimeout(redirectTimeoutRef.current)
+      redirectTimeoutRef.current = null
+    }
+  }, [])
+
+  // Polling loop for background task completion (non-overlapping timeouts)
   const startPolling = useCallback(
     (jobId: string) => {
-      if (pollingRef.current) clearInterval(pollingRef.current)
+      stopPolling()
+      const sessionId = pollingSessionRef.current
       consecutiveFailuresRef.current = 0
 
       const poll = async () => {
+        if (pollingSessionRef.current !== sessionId) return
+
         try {
           const res: JobStatusResponse = await checkJobStatus(jobId)
+          if (pollingSessionRef.current !== sessionId) return
           consecutiveFailuresRef.current = 0
 
           if (res.message) setStatusMessage(res.message)
@@ -67,7 +85,7 @@ export default function UploadPage() {
             normalized === 'ready' ||
             normalized === 'success'
           ) {
-            if (pollingRef.current) clearInterval(pollingRef.current)
+            stopPolling()
             setProcessStatus('completed')
             setStatusProgress(100)
             setCookie(JOB_COOKIE, jobId, 7)
@@ -79,14 +97,15 @@ export default function UploadPage() {
             })
 
             // Allow user to see the completed state before navigation
-            setTimeout(() => {
+            redirectTimeoutRef.current = setTimeout(() => {
               router.push('/chat')
             }, 1200)
+            return
           } else if (
             normalized === 'failed' ||
             normalized === 'error'
           ) {
-            if (pollingRef.current) clearInterval(pollingRef.current)
+            stopPolling()
             setProcessStatus('failed')
             setErrorMessage(res.detail || res.error || res.message || 'Processing failed in the backend.')
             toast({
@@ -94,36 +113,40 @@ export default function UploadPage() {
               title: 'Ingestion Error',
               description: res.detail || res.error || 'Failed to process document.',
             })
+            return
           } else {
             // Still in progress
             setProcessStatus('processing')
+            pollingRef.current = setTimeout(poll, 1500)
           }
         } catch (err) {
+          if (pollingSessionRef.current !== sessionId) return
           consecutiveFailuresRef.current += 1
           // Only fail after 5 consecutive failed network requests to tolerate transient hiccup
           if (consecutiveFailuresRef.current >= 5) {
-            if (pollingRef.current) clearInterval(pollingRef.current)
+            stopPolling()
             setProcessStatus('failed')
             setErrorMessage(
               err instanceof Error ? err.message : 'Could not communicate with status endpoint.',
             )
+            return
           }
+          pollingRef.current = setTimeout(poll, 1500)
         }
       }
 
-      // Initial check immediately, then poll every 1.5s
+      // Initial check immediately; subsequent polls wait for the previous one to settle
       poll()
-      pollingRef.current = setInterval(poll, 1500)
     },
-    [router, toast],
+    [router, stopPolling, toast],
   )
 
-  // Cleanup polling timer on unmount
+  // Cleanup polling and redirect timers on unmount
   useEffect(() => {
     return () => {
-      if (pollingRef.current) clearInterval(pollingRef.current)
+      stopPolling()
     }
-  }, [])
+  }, [stopPolling])
 
   const addFiles = useCallback(
     (incoming: FileList | File[]) => {
@@ -236,7 +259,7 @@ export default function UploadPage() {
   }
 
   function handleCancelOrReset() {
-    if (pollingRef.current) clearInterval(pollingRef.current)
+    stopPolling()
     setIsProcessing(false)
     setProcessStatus('uploading')
     setErrorMessage(undefined)
